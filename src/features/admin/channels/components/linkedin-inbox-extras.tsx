@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AtSign, CheckCircle2, ExternalLink, Loader2, Repeat2, UserPlus } from "lucide-react";
+import { AtSign, CheckCircle2, ExternalLink, Loader2, Repeat2, Reply, UserPlus } from "lucide-react";
+import { MentionReplyBox } from "@/features/admin/meta/components/mentions-inbox";
 import { toast } from "sonner";
 import { useTenancyContext } from "@/lib/api/tenancy-context";
 import { integrationsApi, type LinkedInActivity, type LinkedInConversations } from "../../integrations/live/integrations-api";
@@ -17,6 +18,8 @@ export function LinkedInMentionsPanel() {
   const [data, setData] = useState<LinkedInActivity | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [open, setOpen] = useState<string | null>(null);
+  const [replied, setReplied] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (!companyId || !clientId) return;
     const controller = new AbortController();
@@ -36,8 +39,19 @@ export function LinkedInMentionsPanel() {
         <p className="text-[11.5px]"><span className="font-semibold text-[#172044]">{who?.profileUrl ? <a href={who.profileUrl} target="_blank" rel="noreferrer" className="hover:underline">{who.name}</a> : who?.name ?? "Someone"}</span> <span className="text-[#52617D]">{item.kind === "mention" ? `mentioned ${data.pageName}` : `reshared a ${data.pageName} post`}</span> · <span className="text-[10.5px] text-[#7B89A4]">{when(item.happenedAt)}</span></p>
         {who?.headline && <p className="truncate text-[10px] text-[#7B89A4]">{who.headline}</p>}
         {item.text && <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-[11.5px] leading-5 text-[#253352]">{item.text}</p>}
+        {open === item.itemUrn && companyId && clientId && (
+          <MentionReplyBox
+            maxLength={1250}
+            suggest={(options) => integrationsApi.linkedInMentionAi(companyId, clientId, { itemUrn: item.itemUrn, ...options })}
+            send={async (text) => { await integrationsApi.commentOnLinkedIn(companyId, clientId, { postUrn: item.postUrn ?? item.itemUrn, text }); }}
+            onSent={() => { setReplied((prev) => new Set(prev).add(item.itemUrn)); setOpen(null); }}
+          />
+        )}
       </div>
-      <a href={feedLink(item.itemUrn)} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-semibold text-[#0A66C2] hover:underline">Open <ExternalLink className="size-3" /></a>
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <a href={feedLink(item.itemUrn)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#0A66C2] hover:underline">Open <ExternalLink className="size-3" /></a>
+        {replied.has(item.itemUrn) ? <span className="inline-flex items-center gap-0.5 text-[10.5px] font-semibold text-[#1F7A4D]"><CheckCircle2 className="size-3" /> Replied</span> : <button type="button" onClick={() => setOpen(open === item.itemUrn ? null : item.itemUrn)} className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#0A66C2] hover:underline"><Reply className="size-3" /> {open === item.itemUrn ? "Close" : "Reply"}</button>}
+      </div>
     </li>;
   })}</ul>;
 }

@@ -15,6 +15,7 @@ import {
   Loader2,
   MapPin,
   MessageSquare,
+  QrCode,
   RefreshCw,
   Search,
   ShieldAlert,
@@ -35,6 +36,7 @@ import { relative } from "../lib/format";
 import { MAX_HISTORY_DAYS, addDays, formatDay, formatRange, isIsoDay, localToday } from "../lib/date-window";
 import { useGbp } from "../store/gbp-store";
 import { CreatePostShortcut, UploadMediaDialog } from "./dialogs";
+import { ShareKitDialog } from "./gbp-share-kit";
 import { LoadErrorState, NotConnectedState, PageSkeleton } from "./states";
 import { ActionMenu, Button, SelectMenu, Skeleton, buttonClass, gb } from "./ui";
 
@@ -557,6 +559,7 @@ function WorkspaceTabs({ activeLabel }: { activeLabel: string }) {
   const router = useRouter();
   const [uploadOpen, setUploadOpen] = useState(false);
   const [postOpen, setPostOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
   const unanswered = reviews.filter((review) => review.reply === null).length;
@@ -633,6 +636,7 @@ function WorkspaceTabs({ activeLabel }: { activeLabel: string }) {
             { label: "Create post", icon: MessageSquare, onSelect: () => setPostOpen(true), gate: can.canCreatePosts },
             { label: "Upload photos", icon: ImageIcon, onSelect: () => setUploadOpen(true), gate: can.canManageMedia },
             { label: "Reply to reviews", icon: Star, onSelect: () => router.push(`${gbRoutes.reviews}?tab=unanswered`), gate: can.canReadReviews },
+            { label: "QR code & share links", icon: QrCode, onSelect: () => setShareOpen(true) },
             "separator",
             { label: "Update business profile", icon: Store, onSelect: () => router.push(gbRoutes.profile), gate: can.canEditProfile },
             { label: "View performance", icon: CalendarDays, onSelect: () => router.push(gbRoutes.performance), gate: can.canViewPerformance },
@@ -641,6 +645,7 @@ function WorkspaceTabs({ activeLabel }: { activeLabel: string }) {
       </div>
       <CreatePostShortcut open={postOpen} onOpenChange={setPostOpen} />
       <UploadMediaDialog open={uploadOpen} onOpenChange={setUploadOpen} />
+      <ShareKitDialog open={shareOpen} onOpenChange={setShareOpen} defaultLocationId={selected !== ALL_LOCATIONS ? selected : undefined} />
     </div>
   );
 }

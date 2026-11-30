@@ -123,6 +123,38 @@ export interface SocialAiSuggestion {
   insight: { who: string; wants: string; approach: string } | null; tokensConsumed: number;
 }
 
+export interface SocialMention {
+  id: string;
+  platform: "facebook" | "instagram";
+  kind: "tag" | "visitor_post";
+  text: string;
+  authorId: string | null;
+  authorName: string | null;
+  at: string | null;
+  permalink: string | null;
+  mediaUrl: string | null;
+  replied: boolean;
+  likes: number | null;
+  comments: number | null;
+}
+export interface SocialMentions {
+  platform: SocialPlatform;
+  accountId: string;
+  accountName: string;
+  syncedAt: string;
+  permissions: { canRead: boolean; canWrite: boolean; missing: string[] };
+  items: SocialMention[];
+}
+/** AI reading of a post that mentioned the account, with 3 replies. Shared by Meta and LinkedIn. */
+export interface MentionAiSuggestion {
+  options: Array<{ text: string; why: string }>;
+  language: string | null;
+  insight: { who: string; wants: string; approach: string } | null;
+  kind: "praise" | "question" | "complaint" | "partnership" | "news" | "lead" | "spam" | "other";
+  priority: "high" | "medium" | "low";
+  tokensConsumed: number;
+}
+
 const commentsBase = (platform: SocialPlatform, accountId: string) => `${BASE}/${platform}/${encodeURIComponent(accountId)}/comments`;
 
 export const metaCommentsApi = {
@@ -143,6 +175,16 @@ export const metaCommentsApi = {
   },
   suggest(companyId: string, platform: SocialPlatform, accountId: string, body: { task: "reply" | "comment" | "improve"; postId: string; commentId?: string; draft?: string; mode?: string; tone?: string; language?: string; instruction?: string }) {
     return apiClient.request<SocialAiSuggestion>({ method: "POST", path: `${commentsBase(platform, accountId)}/ai`, headers: metaScopeHeaders(companyId), body });
+  },
+  /** Posts by others that tag the account (and visitor posts on a Facebook Page). */
+  mentions(companyId: string, platform: SocialPlatform, accountId: string, signal?: AbortSignal): Promise<SocialMentions> {
+    return apiClient.request<SocialMentions>({ method: "GET", path: `${BASE}/${platform}/${encodeURIComponent(accountId)}/mentions`, headers: metaScopeHeaders(companyId), signal });
+  },
+  mentionAi(companyId: string, platform: SocialPlatform, accountId: string, body: { mentionId: string; tone?: string; language?: string; instruction?: string }) {
+    return apiClient.request<MentionAiSuggestion>({ method: "POST", path: `${BASE}/${platform}/${encodeURIComponent(accountId)}/mentions/ai`, headers: metaScopeHeaders(companyId), body });
+  },
+  mentionReply(companyId: string, platform: SocialPlatform, accountId: string, body: { mentionId: string; text: string }) {
+    return apiClient.request<{ id: string | null }>({ method: "POST", path: `${BASE}/${platform}/${encodeURIComponent(accountId)}/mentions/reply`, headers: metaScopeHeaders(companyId), body });
   },
   lead(companyId: string, platform: SocialPlatform, accountId: string, postId: string, commentId: string) {
     return apiClient.request<{ leadId: string; name: string; created: boolean; insight: { interest: string; score: number; nextStep: string } | null }>({ method: "POST", path: `${commentsBase(platform, accountId)}/lead`, headers: metaScopeHeaders(companyId), body: { postId, commentId } });

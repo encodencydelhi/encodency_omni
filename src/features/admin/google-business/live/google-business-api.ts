@@ -37,6 +37,26 @@ export interface GbpProfileResponse {
   regularHours: Record<string, unknown> | null;
   openInfo: Record<string, unknown> | null;
   metadata: Record<string, unknown> | null;
+  /** Google's services list (Business Information `serviceItems`). */
+  services?: GbpBackendService[];
+}
+
+export interface GbpShareKit {
+  resourceMappingId: string;
+  title: string | null;
+  reviewUrl: string | null;
+  mapsUrl: string | null;
+  reviewQr: { svg: string; png: string } | null;
+  mapsQr: { svg: string; png: string } | null;
+}
+
+export interface GbpBackendService {
+  kind: "structured" | "freeform";
+  name: string;
+  description: string | null;
+  serviceTypeId: string | null;
+  category: string | null;
+  price: { amount: number; currencyCode: string } | null;
 }
 
 export type BackendStarRating = "ONE" | "TWO" | "THREE" | "FOUR" | "FIVE" | "UNRATED" | null;
@@ -153,6 +173,8 @@ export interface GbpProfileUpdateInput {
   primaryPhone?: string;
   additionalPhones?: string[];
   regularHours?: { day: string; open: string; close: string }[];
+  /** Replaces the whole list. */
+  services?: { name: string; description?: string | null; serviceTypeId?: string | null; price?: number | null; currencyCode?: string | null }[];
 }
 
 export interface GbpMappedLocation {
@@ -401,6 +423,13 @@ export const googleBusinessApi = {
     return apiClient.request<{ post: BackendPost }>({ method: "POST", path: `${locationBase(mapping)}/posts`, headers: headers(scope), body: input, signal });
   },
 
+  /** GET .../share-kit — Google's review and Maps links for the location, each with a QR code (SVG + PNG data URL). */
+  async getShareKit(externalResourceId: string, signal?: AbortSignal): Promise<GbpShareKit> {
+    const scope = await getGbpScope();
+    const mapping = await requireMapping(scope, externalResourceId);
+    return apiClient.request<GbpShareKit>({ method: "GET", path: `${locationBase(mapping)}/share-kit`, headers: headers(scope), signal });
+  },
+
   /** PATCH .../posts/:postId — edit a published post in place (Google re-reviews it). */
   async updatePost(externalResourceId: string, postId: string, input: GbpCreatePostInput, signal?: AbortSignal): Promise<{ post: BackendPost }> {
     const scope = await getGbpScope();
@@ -574,7 +603,7 @@ function mapCategories(raw: Record<string, unknown> | null): { primary: string; 
 /** The categories the location really has, for the profile's category pickers (the full Google category list is not part of this integration). */
 export function categoriesOf(bodies: GbpProfileResponse[]): Category[] {
   const seen = new Map<string, Category>();
-  for (const body of bodies) for (const c of mapCategories(body.categories).all) if (!seen.has(c.id)) seen.set(c.id, { categoryId: c.id, displayName: c.displayName });
+  for (const body of bodies) for (const c of mapCategories(body.categories).all) if (!seen.has(c.id)) seen.set(c.id, { categoryId: c.id, displayName: c.displayName, supportsServices: true }); // Google itself refuses services for categories that cannot have them
   return [...seen.values()];
 }
 
@@ -598,9 +627,29 @@ export function mapProfileBody(body: GbpProfileResponse): LocationProfile {
     regularHours: mapRegularHours(body.regularHours),
     specialHours: [],
     attributes: {},
-    services: [],
+    services: (body.services ?? []).map((service, index) => ({
+      id: service.serviceTypeId ?? `svc-${index}-${service.name}`,
+      name: service.kind === "structured" ? readableServiceType(service.name) : service.name,
+      description: service.description ?? "",
+      priceLabel: service.price ? String(service.price.amount) : "",
+      serviceTypeId: service.serviceTypeId,
+    })),
     openingDate: null,
   };
+}
+
+/** "job_type_id:body_transport" -> "Body transport" (Google returns structured services by id only). */
+export function readableServiceType(id: string): string {
+  const tail = id.includes(":") ? id.slice(id.indexOf(":") + 1) : id;
+  const words = tail.replace(/[_-]+/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : id;
+}
+
+/** A price box -> a number (commas, ₹ and spaces ignored). Empty = no price; anything else that is not a number = NaN. */
+export function parseServicePrice(label: string): number | null {
+  const cleaned = label.replace(/[₹,\s]/g, "").replace(/^INR/i, "");
+  if (!cleaned) return null;
+  return /^\d+(\.\d{1,2})?$/.test(cleaned) ? Number(cleaned) : Number.NaN;
 }
 
 export function toOpenState(raw: Record<string, unknown> | null): OpenState {

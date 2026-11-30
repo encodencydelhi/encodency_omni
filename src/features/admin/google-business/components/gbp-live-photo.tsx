@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useTenancyContext } from "@/lib/api/tenancy-context";
 import { mediaApi, describeMediaError, type MediaAssetRecord } from "@/features/admin/content/live/media-api";
 import { LibraryImagePicker } from "@/features/admin/content/components/library-picker";
+import { GBP_MEDIA, prepareForGoogle } from "../lib/gbp-media";
 
 /** Google Business post photo rules: JPG or PNG, 10 KB to 5 MB, at least 400 x 300 pixels. */
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -36,10 +37,15 @@ export function GbpLivePhotoPicker({ value, onPick, onRemove }: { value: string 
   const upload = async (file: File) => {
     if (!companyId || !clientId) return;
     if (!/^image\/(jpeg|png)$/i.test(file.type)) { toast.error("Use a JPG or PNG photo (Google's rule for posts)."); return; }
-    if (file.size > MAX_BYTES || file.size < MIN_BYTES) { toast.error("Google needs a photo between 10 KB and 5 MB."); return; }
+    if (file.size > GBP_MEDIA.photoInputMaxBytes || file.size < MIN_BYTES) { toast.error("Use a photo between 10 KB and 10 MB."); return; }
     setUploading(true);
-    try { accept(await mediaApi.upload(companyId, clientId, file)); toast.success("Photo uploaded to your media library."); }
-    catch (cause) { toast.error("Upload failed", { description: describeMediaError(cause) }); }
+    try {
+      // Photos over Google's 5 MB are made smaller in the browser first.
+      const prepared = await prepareForGoogle(file);
+      accept(await mediaApi.upload(companyId, clientId, prepared.file));
+      toast.success(prepared.compressed ? "Photo made smaller for Google and saved to your media library." : "Photo uploaded to your media library.");
+    }
+    catch (cause) { toast.error("Upload failed", { description: cause instanceof Error && !("code" in cause) ? cause.message : describeMediaError(cause) }); }
     finally { setUploading(false); }
   };
   return <div className="space-y-2">
@@ -54,6 +60,6 @@ export function GbpLivePhotoPicker({ value, onPick, onRemove }: { value: string 
       {companyId && clientId && <LibraryImagePicker companyId={companyId} clientId={clientId} disabled={uploading} onPick={accept} className="h-9 rounded-md border border-[#DADCE0] bg-white px-3 text-[12px] font-medium text-[#3C4043] hover:bg-[#F8F9FA]" />}
     </div>
     <input ref={input} type="file" accept="image/jpeg,image/png" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void upload(file); }} />
-    <p className="text-[12px] text-[#5F6368]">Google shows one photo per post: JPG or PNG, 10 KB–5 MB, at least 400 × 300 (landscape 1200 × 900 looks best). Uploads are saved to your media library.</p>
+    <p className="text-[12px] text-[#5F6368]">Google shows one photo per post: JPG or PNG up to 10 MB (made smaller automatically above Google's 5 MB), at least 400 × 300 (landscape 1200 × 900 looks best). Uploads are saved to your media library.</p>
   </div>;
 }

@@ -98,6 +98,8 @@ export interface Service {
   name: string;
   description: string;
   priceLabel: string;
+  /** Set for a service type Google defines for the category (its name cannot be edited); null for a custom service. */
+  serviceTypeId?: string | null;
 }
 
 export interface LocationProfile {

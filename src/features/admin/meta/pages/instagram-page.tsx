@@ -12,6 +12,8 @@ import { useMeta } from "../connection-context";
 import { MapResourceDialog } from "../components/connection-dialogs";
 import { ScheduledPostsTable } from "../components/scheduled-posts";
 import { CommentsInbox } from "../components/comments-inbox";
+import { MentionsInbox } from "../components/mentions-inbox";
+import { AtSign } from "lucide-react";
 import { MessagesSquare } from "lucide-react";
 import { messageOf, needsMetaLogin, useInstagramMedia, useInstagramProfile, useSocialOverview } from "../live/meta-hooks";
 import type { InstagramMedia, SocialPage } from "../live/meta-social-api";
@@ -29,10 +31,11 @@ function kindOf(media: InstagramMedia): string {
   return "Post";
 }
 
-type TabId = "media" | "comments" | "scheduled" | "about";
+type TabId = "media" | "comments" | "mentions" | "scheduled" | "about";
 const TABS: { id: TabId; label: string; icon: typeof Images }[] = [
   { id: "media", label: "Posts & Reels", icon: Images },
   { id: "comments", label: "Comments", icon: MessagesSquare },
+  { id: "mentions", label: "Tags", icon: AtSign },
   { id: "scheduled", label: "Scheduled", icon: CalendarClock },
   { id: "about", label: "About", icon: UserRound },
 ];
@@ -237,6 +240,7 @@ function AccountDetail({ account, tab, linked, onTab, onLink }: { account: Socia
 
       {tab === "media" && <MediaTab instagramId={account.instagram.id} username={name} />}
       {tab === "comments" && <CommentsInbox platform="instagram" accountId={account.instagram.id} />}
+      {tab === "mentions" && <MentionsInbox platform="instagram" accountId={account.instagram.id} />}
       {tab === "scheduled" && <ScheduledPostsTable channel="INSTAGRAM_ACCOUNT" targetId={account.instagram.id} />}
       {tab === "about" && (
         <div className="p-4">

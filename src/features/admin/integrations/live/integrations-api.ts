@@ -464,6 +464,14 @@ export const integrationsApi = {
   async reviewLinkedInComments(companyId: string, clientId: string, body: { pageName: string; comments: Array<{ urn: string; author: string; headline?: string; text: string; postText: string; pageReplied: boolean }> }) {
     return apiClient.request<LinkedInAiReview>({ method: "POST", path: "/integrations/linkedin/ai/review", headers: companyScopeHeaders(companyId, { "x-client-id": clientId, ...linkedInPageHeader(companyId, clientId) }), body });
   },
+  /** POST /integrations/linkedin/ai/mention — AI reading of a post that mentioned the page, with 3 replies. Nothing is posted. */
+  async linkedInMentionAi(companyId: string, clientId: string, body: { itemUrn: string; tone?: string; language?: string; instruction?: string }) {
+    return apiClient.request<import("@/features/admin/meta/live/meta-social-api").MentionAiSuggestion & { postUrn: string }>({ method: "POST", path: "/integrations/linkedin/ai/mention", headers: companyScopeHeaders(companyId, { "x-client-id": clientId, ...linkedInPageHeader(companyId, clientId) }), body });
+  },
+  /** GET /integrations/linkedin/organizations/find?q= — a company page to @mention (by link, URN, id or vanity name). */
+  async findLinkedInOrganization(companyId: string, clientId: string, q: string, signal?: AbortSignal) {
+    return apiClient.request<{ urn: string; name: string; profileUrl: string | null }>({ method: "GET", path: "/integrations/linkedin/organizations/find", query: { q }, headers: companyScopeHeaders(companyId, { "x-client-id": clientId, ...linkedInPageHeader(companyId, clientId) }), signal });
+  },
   async getLinkedInActivity(companyId: string, clientId: string, signal?: AbortSignal) {
     return apiClient.request<LinkedInActivity>({ method: "GET", path: "/integrations/linkedin/activity", headers: companyScopeHeaders(companyId, { "x-client-id": clientId, ...linkedInPageHeader(companyId, clientId) }), signal });
   },

@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { gbpRepository, mockControls, type GbpNotConnectedDetail, type GbpNotConnectedError } from "../data/repository";
 import { evaluateCapabilities } from "../lib/capabilities";
 import { GBP_MOCK_MODE, gbRoutes } from "../lib/constants";
-import { googleBusinessApi, startGoogleBusinessConnect, mapProfileBody, toMediaItem, toPost, type GbpCreatePostInput, type GbpProfileUpdateInput } from "../live/google-business-api";
+import { googleBusinessApi, startGoogleBusinessConnect, mapProfileBody, parseServicePrice, toMediaItem, toPost, type GbpCreatePostInput, type GbpProfileUpdateInput } from "../live/google-business-api";
 import { ApiError } from "@/types/api";
 import type {
   ActivityEvent,
@@ -54,7 +54,7 @@ function toLiveHours(hours: LocationProfile["regularHours"]): NonNullable<GbpPro
   return [...allDay, ...periods];
 }
 
-const LIVE_PROFILE_KEYS = new Set(["title", "description", "website", "phone", "additionalPhones", "regularHours"]);
+const LIVE_PROFILE_KEYS = new Set(["title", "description", "website", "phone", "additionalPhones", "regularHours", "services"]);
 
 /** Only what Google's Business Information API lets us change; any other key means the whole change is refused (null). */
 function toLiveProfilePatch(patch: Partial<LocationProfile>): GbpProfileUpdateInput | null {
@@ -66,6 +66,15 @@ function toLiveProfilePatch(patch: Partial<LocationProfile>): GbpProfileUpdateIn
   if (patch.phone !== undefined) out.primaryPhone = patch.phone;
   if (patch.additionalPhones !== undefined) out.additionalPhones = patch.additionalPhones;
   if (patch.regularHours !== undefined) out.regularHours = toLiveHours(patch.regularHours);
+  if (patch.services !== undefined) {
+    out.services = patch.services
+      .filter((service) => service.name.trim())
+      .map((service) => {
+        const price = parseServicePrice(service.priceLabel);
+        if (price !== null && Number.isNaN(price)) throw new Error(`The price of "${service.name}" must be a number, e.g. 2500.`);
+        return { name: service.name.trim(), description: service.description.trim() || null, serviceTypeId: service.serviceTypeId ?? null, price, currencyCode: price === null ? null : "INR" };
+      });
+  }
   return out;
 }
 
@@ -172,7 +181,7 @@ interface GbpStore {
   submitPostForApproval: (id: string, note?: string) => Promise<boolean>;
 
   /* Media */
-  uploadMedia: (input: { locationId: string; category: MediaCategory; sourceUrl: string; sizeBytes: number; dimensions: { widthPx: number; heightPx: number } }) => Promise<boolean>;
+  uploadMedia: (input: { locationId: string; category: MediaCategory; format?: "PHOTO" | "VIDEO"; sourceUrl: string; sizeBytes: number; dimensions: { widthPx: number; heightPx: number } }) => Promise<boolean>;
   deleteMedia: (mediaIds: string[]) => Promise<boolean>;
 
   /* Connection & settings */
@@ -436,8 +445,13 @@ export function GoogleBusinessProvider({ children }: { children: ReactNode }) {
       if (!location) return false;
       let livePatch: GbpProfileUpdateInput | null = null;
       if (gbpRepository.mode === "live") {
-        livePatch = toLiveProfilePatch(patch);
-        if (livePatch === null) return notLive("Changing categories, attributes, services, special hours, the service area or the address");
+        try {
+          livePatch = toLiveProfilePatch(patch);
+        } catch (cause) {
+          toast.error("Check the services", { description: cause instanceof Error ? cause.message : "A service is not valid." });
+          return false;
+        }
+        if (livePatch === null) return notLive("Changing categories, attributes, special hours, the service area or the address");
       }
       return perform({ pending: "Saving to Google...", success: summary }, async () => {
         // Live: Google answers with the profile it now holds, which replaces the local copy.
@@ -445,7 +459,7 @@ export function GoogleBusinessProvider({ children }: { children: ReactNode }) {
         patchSnapshot((prev) => ({
           ...prev,
           locations: prev.locations.map((l) =>
-            l.locationId === locationId ? { ...l, profile: saved ? { ...l.profile, ...saved, specialHours: l.profile.specialHours, attributes: l.profile.attributes, services: l.profile.services } : { ...l.profile, ...patch } } : l,
+            l.locationId === locationId ? { ...l, profile: saved ? { ...l.profile, ...saved, specialHours: l.profile.specialHours, attributes: l.profile.attributes, services: saved.services } : { ...l.profile, ...patch } } : l,
           ),
         }));
         const changed = Object.keys(patch);
@@ -781,7 +795,8 @@ export function GoogleBusinessProvider({ children }: { children: ReactNode }) {
   /* ---------------------------------------------------------------- */
 
   const uploadMedia = useCallback<GbpStore["uploadMedia"]>(
-    async ({ locationId, category, sourceUrl, sizeBytes, dimensions }) => {
+    async ({ locationId, category, format: requestedFormat, sourceUrl, sizeBytes, dimensions }) => {
+      const format = requestedFormat ?? (category === "VIDEO" ? "VIDEO" : "PHOTO");
       const location = live.current.snapshot?.locations.find((l) => l.locationId === locationId);
       if (gbpRepository.mode === "live") {
         // Google fetches the photo itself, so it needs a public https link (a local file or blob URL cannot be fetched).
@@ -790,7 +805,7 @@ export function GoogleBusinessProvider({ children }: { children: ReactNode }) {
           return false;
         }
         return perform({ pending: "Uploading to Google...", success: "Media uploaded" }, async () => {
-          const { item } = await googleBusinessApi.addMedia(locationId, { sourceUrl, category: toGoogleMediaCategory(category), format: category === "VIDEO" ? "VIDEO" : "PHOTO" });
+          const { item } = await googleBusinessApi.addMedia(locationId, { sourceUrl, category: toGoogleMediaCategory(category), format });
           const mapped = toMediaItem(item, locationId);
           patchSnapshot((prev) => ({
             ...prev,
@@ -805,7 +820,7 @@ export function GoogleBusinessProvider({ children }: { children: ReactNode }) {
           mediaId: uid("med"),
           locationId,
           category,
-          format: category === "VIDEO" ? "VIDEO" : "PHOTO",
+          format,
           sourceUrl,
           thumbnailUrl: sourceUrl,
           createTime: nowIso(),

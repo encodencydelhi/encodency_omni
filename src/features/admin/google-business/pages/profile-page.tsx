@@ -131,8 +131,14 @@ export function ProfileEditor({ location }: { location: Location }) {
 
   const save = async () => {
     if (invalid) return false;
+    // Send only what changed: Google's API can edit some fields (name, description, phone, website, hours, services)
+    // but not others, and an unchanged field must never block saving a changed one.
+    const changed = Object.fromEntries(
+      (Object.keys(draft) as (keyof LocationProfile)[]).filter((key) => JSON.stringify(draft[key]) !== JSON.stringify(location.profile[key])).map((key) => [key, draft[key]]),
+    ) as Partial<LocationProfile>;
+    if (Object.keys(changed).length === 0) return true;
     setSaving(true);
-    const ok = await updateProfile(location.locationId, draft, "Business profile updated");
+    const ok = await updateProfile(location.locationId, changed, "Business profile updated");
     setSaving(false);
     return ok;
   };
@@ -544,6 +550,10 @@ export function ProfileEditor({ location }: { location: Location }) {
                     <input
                       className={gb.input}
                       aria-label="Service name"
+                      placeholder="Service name, e.g. Body transport"
+                      maxLength={140}
+                      readOnly={Boolean(service.serviceTypeId)}
+                      title={service.serviceTypeId ? "A service type defined by Google; its name cannot be changed." : undefined}
                       value={service.name}
                       onChange={(event) => {
                         const services = [...draft.services];
@@ -554,6 +564,8 @@ export function ProfileEditor({ location }: { location: Location }) {
                     <input
                       className={gb.input}
                       aria-label="Service description"
+                      placeholder="Description (optional)"
+                      maxLength={300}
                       value={service.description}
                       onChange={(event) => {
                         const services = [...draft.services];
@@ -564,6 +576,8 @@ export function ProfileEditor({ location }: { location: Location }) {
                     <input
                       className={gb.input}
                       aria-label="Service price"
+                      placeholder="₹ Price (optional)"
+                      inputMode="decimal"
                       value={service.priceLabel}
                       onChange={(event) => {
                         const services = [...draft.services];

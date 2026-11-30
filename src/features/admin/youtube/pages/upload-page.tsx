@@ -38,6 +38,7 @@ import { describeYouTubeReason } from "../live/youtube-errors";
 import type { YouTubePrivacy, YouTubePublishTarget, YouTubeUploadResponse } from "../live/youtube-dto";
 import { CATEGORIES, DESCRIPTION_MAX, LANGUAGES, TAGS_MAX_CHARS, TITLE_MAX, VISIBILITY_LABEL, categoryLabel, languageLabel, ytRoutes } from "../lib/constants";
 import { duration, fileSize } from "../lib/format";
+import { SHORT_MAX_SECONDS, SHORT_RECOMMENDED, checkShort } from "../lib/shorts";
 import { useYouTube } from "../store/youtube-store";
 import type { ContentType, Visibility } from "../types";
 import { YtAiMetadataPanel, YtAiThumbnailButton } from "../components/youtube-ai";
@@ -159,6 +160,7 @@ function UploadFlow() {
     if (!file) push("Upload", "Choose a video file to upload.");
     else if (file.state === "library") push("Upload", "The file is still being added to the media library.");
     else if (file.state === "error") push("Upload", file.message ?? "The file couldn't be added. Choose it again.");
+    if (file && draft.type === "short") for (const message of checkShort(file.durationSec, file.width, file.height).blocking) push("Upload", message);
     if (!draft.title.trim()) push("Details", "Add a title.");
     if (draft.title.length > TITLE_MAX) push("Details", `Title must be ${TITLE_MAX} characters or fewer.`);
     if (/[<>]/.test(draft.title)) push("Details", "Titles can't contain < or >.");
@@ -235,6 +237,11 @@ function UploadFlow() {
     if (submitting.current) return false;
     if (submitKind === "publish" && blocking.length) {
       goTo("Review");
+      setShowErrors(true);
+      return false;
+    }
+    if (submitKind === "draft" && file && draft.type === "short" && checkShort(file.durationSec, file.width, file.height).blocking.length) {
+      goTo("Upload");
       setShowErrors(true);
       return false;
     }
@@ -560,7 +567,7 @@ function UploadStep({ file, onChoose, onRemove, type, setType }: { file: FileInf
     <div className="space-y-4">
       <div className="grid gap-2 sm:grid-cols-2">
         <ChoiceCard name="upload-type" checked={type === "video"} onSelect={() => setType("video")} icon={FileVideo} title="Video" description="Standard horizontal upload." />
-        <ChoiceCard name="upload-type" checked={type === "short"} onSelect={() => setType("short")} icon={FileVideo} title="Short" description="Square or vertical, up to 3 minutes. YouTube decides from the file." />
+        <ChoiceCard name="upload-type" checked={type === "short"} onSelect={() => setType("short")} icon={FileVideo} title="Short" description={`Vertical ${SHORT_RECOMMENDED.label} or square, up to ${SHORT_MAX_SECONDS} seconds.`} />
       </div>
 
       {!file ? (
@@ -620,9 +627,18 @@ function UploadStep({ file, onChoose, onRemove, type, setType }: { file: FileInf
               {file.message ?? "The file couldn't be added to the media library."} {limitText}
             </Notice>
           )}
-          {file.state === "ready" && type === "short" && file.durationSec !== null && (file.durationSec > 180 || (file.width !== null && file.height !== null && file.width > file.height)) && (
-            <Notice tone="amber" className="mt-3" title="This File Is Not Short-Shaped">YouTube classifies square or vertical videos up to 3 minutes as Shorts. Use a square/vertical file no longer than 3 minutes, or switch to Video.</Notice>
-          )}
+          {type === "short" && file.state !== "error" && (() => {
+            const short = checkShort(file.durationSec, file.width, file.height);
+            if (short.blocking.length) {
+              return (
+                <Notice tone="red" className="mt-3" title="This file can't be a Short" actions={<Button size="sm" variant="secondary" onClick={() => setType("video")}>Upload as Video instead</Button>}>
+                  {short.blocking.join(" ")}
+                </Notice>
+              );
+            }
+            if (short.advice.length) return <Notice tone="amber" className="mt-3" title="Size suggestion">{short.advice.join(" ")}</Notice>;
+            return file.durationSec !== null ? <p className="mt-2 text-[12px] text-[#027A48]">Good for a Short: {file.durationSec} s{file.width && file.height ? `, ${file.width} × ${file.height}` : ""}.</p> : null;
+          })()}
         </div>
       )}
     </div>
@@ -650,6 +666,7 @@ function DetailsStep({ draft, set, showErrors }: StepProps & { showErrors: boole
       <FormField label="Description" htmlFor="up-desc" counter={{ value: draft.description.length, max: DESCRIPTION_MAX }} hint="Add timestamps (0:00 Intro) to create chapters automatically.">
         <textarea id="up-desc" rows={7} className={yt.textarea} value={draft.description} onChange={(e) => set("description", e.target.value)} placeholder="Tell viewers about your video" />
       </FormField>
+      <ChannelMentions description={draft.description} onAdd={(line) => set("description", draft.description.trim() ? `${draft.description.trimEnd()}\n\n${line}` : line)} />
 
       <div>
         <p className="mb-1.5 text-[12.5px] font-semibold text-[#24324F]">Thumbnail</p>
@@ -876,4 +893,38 @@ function ReviewStep({
 
 function Missing() {
   return <span className="font-medium text-[#C81E2B]">Required</span>;
+}
+
+/**
+ * Mention other channels: YouTube turns an @handle in the description into a link to that channel. (YouTube's
+ * "Collaborations" feature itself is only in YouTube Studio; its API cannot add collaborators.)
+ */
+function ChannelMentions({ description, onAdd }: { description: string; onAdd: (line: string) => void }) {
+  const [value, setValue] = useState("");
+  const handles = value
+    .split(/[\s,]+/)
+    .map((h) => h.trim().replace(/^https?:\/\/(www\.)?youtube\.com\//i, "").replace(/^@?/, "@"))
+    .filter((h) => h.length > 1);
+  const invalid = handles.filter((h) => !/^@[A-Za-z0-9._-]{3,30}$/.test(h));
+  const fresh = handles.filter((h) => !invalid.includes(h) && !description.toLowerCase().includes(h.toLowerCase()));
+  return (
+    <div className="rounded-sm border border-[#E4E9F0] bg-[#F8FAFC] p-3">
+      <p className="text-[12.5px] font-semibold text-[#24324F]">Mention channels</p>
+      <p className="mb-2 text-[12px] text-[#6B7890]">Add the @handles of channels you worked with. YouTube links each one in the description. (Adding a collaborator to the video itself is only possible in YouTube Studio.)</p>
+      <div className="flex gap-2">
+        <input className={cn(yt.input, "flex-1")} value={value} onChange={(e) => setValue(e.target.value)} placeholder="@channelhandle, @another" />
+        <Button
+          variant="secondary"
+          disabled={!fresh.length || invalid.length > 0}
+          disabledReason={invalid.length ? `Not a valid handle: ${invalid.join(", ")}` : "Type at least one new @handle"}
+          onClick={() => {
+            onAdd(`With ${fresh.join(" ")}`);
+            setValue("");
+          }}
+        >
+          Add to description
+        </Button>
+      </div>
+    </div>
+  );
 }

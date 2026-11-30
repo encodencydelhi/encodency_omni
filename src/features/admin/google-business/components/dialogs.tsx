@@ -26,6 +26,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { MEDIA_LIBRARY } from "../lib/sample-images";
+import { GBP_MEDIA, kindOf, prepareForGoogle, type PreparedMedia } from "../lib/gbp-media";
+import { useTenancyContext } from "@/lib/api/tenancy-context";
+import { mediaApi, describeMediaError, type MediaAssetRecord } from "@/features/admin/content/live/media-api";
+import { LibraryImagePicker } from "@/features/admin/content/components/library-picker";
 import { useAttention, useLocationScope, useProfileHealth } from "../data/hooks";
 import { ALL_LOCATIONS } from "../data/selectors";
 import { useNow } from "../hooks/use-now";
@@ -431,7 +435,13 @@ export function UploadMediaDialog({
 }
 
 type UploadState = "idle" | "uploading" | "done" | "error";
+type QueueItem = { id: string; name: string; kind: "PHOTO" | "VIDEO"; preview: string | null; status: "checking" | "ready" | "uploading" | "done" | "failed"; note: string | null; prepared?: PreparedMedia; sourceUrl?: string; size: number; width: number; height: number };
 
+/**
+ * Upload one or many photos/videos to a location. Live: each file is checked against Google's rules, photos over 5 MB
+ * are shrunk in the browser, the file goes to the Client's media library (a public https link Google can fetch) and
+ * then to Google. Sample mode keeps the local preview.
+ */
 function UploadMediaBody({
   onOpenChange,
   defaultLocationId,
@@ -443,181 +453,217 @@ function UploadMediaBody({
 }) {
   const { locations, uploadMedia, capabilitiesFor } = useGbp();
   const { selected } = useLocationScope();
+  const { companyId, clientId } = useTenancyContext();
+  const live = gbpRepository.mode === "live";
   const firstLocation = defaultLocationId ?? (selected !== ALL_LOCATIONS ? selected : locations[0]?.locationId ?? "");
   const [locationId, setLocationId] = useState(firstLocation);
-  const [category, setCategory] = useState<MediaCategory>(defaultCategory ?? "EXTERIOR");
-  const [file, setFile] = useState<{ name: string; url: string; size: number; width: number; height: number } | null>(null);
-  const [progress, setProgress] = useState(0);
+  const [category, setCategory] = useState<MediaCategory>(defaultCategory && defaultCategory !== "VIDEO" ? defaultCategory : "EXTERIOR");
+  const [queue, setQueue] = useState<QueueItem[]>([]);
   const [state, setState] = useState<UploadState>("idle");
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const can = capabilitiesFor(locationId);
+  const patch = (id: string, next: Partial<QueueItem>) => setQueue((items) => items.map((item) => (item.id === id ? { ...item, ...next } : item)));
 
-  const accept = (selectedFile: File | undefined) => {
-    if (!selectedFile) return;
-    if (!["image/jpeg", "image/png", "image/webp", "video/mp4"].includes(selectedFile.type)) {
-      setError("Google accepts JPG, PNG, WebP images and MP4 video.");
+  const addFiles = (list: FileList | File[] | null | undefined) => {
+    const files = Array.from(list ?? []);
+    if (!files.length) return;
+    const room = GBP_MEDIA.maxFilesPerBatch - queue.length;
+    if (room <= 0) {
+      setError(`Up to ${GBP_MEDIA.maxFilesPerBatch} files at a time.`);
       return;
     }
-    if (selectedFile.size > LIMITS.mediaBytes) {
-      setError(`Files must be ${fileSize(LIMITS.mediaBytes)} or smaller.`);
-      return;
+    setError(files.length > room ? `Only the first ${room} files were added (up to ${GBP_MEDIA.maxFilesPerBatch} at a time).` : null);
+    for (const file of files.slice(0, room)) {
+      const id = `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 8)}`;
+      const kind = kindOf(file) ?? "PHOTO";
+      setQueue((items) => [...items, { id, name: file.name, kind, preview: kind === "PHOTO" ? URL.createObjectURL(file) : null, status: "checking", note: null, size: file.size, width: 0, height: 0 }]);
+      prepareForGoogle(file)
+        .then((prepared) =>
+          patch(id, {
+            status: "ready",
+            prepared,
+            size: prepared.file.size,
+            width: prepared.width,
+            height: prepared.height,
+            note: prepared.compressed ? `Made smaller for Google: ${fileSize(prepared.originalBytes)} → ${fileSize(prepared.file.size)}` : prepared.kind === "VIDEO" ? `${Math.round(prepared.duration ?? 0)} s video` : null,
+          }),
+        )
+        .catch((cause: unknown) => patch(id, { status: "failed", note: cause instanceof Error ? cause.message : "This file cannot be used." }));
     }
-    setError(null);
-    const url = URL.createObjectURL(selectedFile);
-    const image = new window.Image();
-    image.onload = () => {
-      if (Math.min(image.width, image.height) < LIMITS.mediaMinPx) {
-        setError(`Google requires at least ${LIMITS.mediaMinPx}px on the shortest side. This image is ${image.width}x${image.height}.`);
-        setFile(null);
-        return;
-      }
-      setFile({ name: selectedFile.name, url, size: selectedFile.size, width: image.width, height: image.height });
-    };
-    image.onerror = () => setFile({ name: selectedFile.name, url, size: selectedFile.size, width: 1280, height: 960 });
-    image.src = url;
   };
 
+  const addFromLibrary = (asset: MediaAssetRecord) => {
+    if (queue.length >= GBP_MEDIA.maxFilesPerBatch) {
+      setError(`Up to ${GBP_MEDIA.maxFilesPerBatch} files at a time.`);
+      return;
+    }
+    const tooBig = asset.bytes > GBP_MEDIA.photoGoogleMaxBytes;
+    setQueue((items) => [
+      ...items,
+      {
+        id: `${asset.id}-${items.length}`,
+        name: "Media library photo",
+        kind: "PHOTO",
+        preview: asset.url,
+        status: tooBig ? "failed" : "ready",
+        note: tooBig ? "Google takes photos up to 5 MB; upload this file from the computer so it can be made smaller." : "From your media library",
+        sourceUrl: asset.url,
+        size: asset.bytes,
+        width: asset.width ?? 0,
+        height: asset.height ?? 0,
+      },
+    ]);
+  };
+
+  const ready = queue.filter((item) => item.status === "ready");
+  const busy = queue.some((item) => item.status === "checking") || state === "uploading";
+
   const start = async () => {
-    if (!file) return;
+    if (!ready.length) return;
     setState("uploading");
-    setProgress(0);
-    // Simulated progress; the backend will stream real upload progress.
-    await new Promise<void>((resolve) => {
-      const timer = setInterval(() => {
-        setProgress((value) => {
-          const next = Math.min(100, value + 8 + Math.round(Math.random() * 14));
-          if (next >= 100) {
-            clearInterval(timer);
-            resolve();
-          }
-          return next;
-        });
-      }, 160);
-    });
-    const ok = await uploadMedia({
-      locationId,
-      category,
-      sourceUrl: file.url,
-      sizeBytes: file.size,
-      dimensions: { widthPx: file.width, heightPx: file.height },
-    });
-    setState(ok ? "done" : "error");
-    if (ok) onOpenChange(false);
+    let failures = 0;
+    for (const item of ready) {
+      patch(item.id, { status: "uploading" });
+      try {
+        let sourceUrl = item.sourceUrl ?? item.preview ?? "";
+        if (live && !item.sourceUrl && item.prepared) {
+          if (!companyId || !clientId) throw new Error("Select a client first.");
+          const asset = await mediaApi.upload(companyId, clientId, item.prepared.file);
+          sourceUrl = asset.url;
+        } else if (!live && item.prepared && !item.preview) {
+          sourceUrl = URL.createObjectURL(item.prepared.file);
+        }
+        const ok = await uploadMedia({ locationId, category: item.kind === "VIDEO" ? "VIDEO" : category, format: item.kind, sourceUrl, sizeBytes: item.size, dimensions: { widthPx: item.width, heightPx: item.height } });
+        if (!ok) throw new Error("Google did not accept this file.");
+        patch(item.id, { status: "done", note: "Sent to Google" });
+      } catch (cause) {
+        failures += 1;
+        // API errors (they carry a code) get the media library's plain wording; our own checks already say what is wrong.
+        patch(item.id, { status: "failed", note: cause instanceof Error && !("code" in cause) ? cause.message : describeMediaError(cause) });
+      }
+    }
+    setState(failures ? "error" : "done");
+    if (!failures) onOpenChange(false);
   };
 
   return (
     <Dialog open onOpenChange={(next) => state !== "uploading" && onOpenChange(next)}>
-      <DialogContent className="w-[calc(100vw-24px)] max-w-[560px] gap-0 p-0">
+      <DialogContent className="w-[calc(100vw-24px)] max-w-[620px] gap-0 p-0">
         <DialogHeader className="border-b border-[#E8EAED] px-5 py-4">
-          <DialogTitle className="text-[15px] text-[#202124]">Upload media</DialogTitle>
-          <DialogDescription className="text-[12.5px] text-[#5F6368]">Photos appear on your Google Business Profile after Google finishes processing them.</DialogDescription>
+          <DialogTitle className="text-[15px] text-[#202124]">Upload photos and videos</DialogTitle>
+          <DialogDescription className="text-[12.5px] text-[#5F6368]">
+            Add up to {GBP_MEDIA.maxFilesPerBatch} files at once. They appear on your Google Business Profile after Google finishes processing them.
+          </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 px-5 py-4">
+        <div className="max-h-[70vh] space-y-4 overflow-y-auto px-5 py-4">
           {!can.canManageMedia.allowed && <Notice tone="amber" title="Uploading is unavailable">{can.canManageMedia.reason}</Notice>}
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField label="Location">
-              <SelectMenu
-                label="Location"
-                size="md"
-                fullWidth
-                value={locationId}
-                onChange={setLocationId}
-                options={locations.map((item) => ({ value: item.locationId, label: item.profile.title, description: item.profile.address.locality }))}
-              />
+              <SelectMenu label="Location" size="md" fullWidth value={locationId} onChange={setLocationId} options={locations.map((item) => ({ value: item.locationId, label: item.profile.title, description: item.profile.address.locality }))} />
             </FormField>
-            <FormField label="Category" hint="Google shows each category in a different part of the profile.">
+            <FormField label="Photo category" hint="Where Google shows the photos. Videos always go to the Videos section.">
               <SelectMenu
                 label="Category"
                 size="md"
                 fullWidth
                 value={category}
                 onChange={(value) => setCategory(value as MediaCategory)}
-                options={MEDIA_CATEGORIES.map((value) => ({ value, label: MEDIA_CATEGORY_LABEL[value] }))}
+                options={MEDIA_CATEGORIES.filter((value) => value !== "VIDEO").map((value) => ({ value, label: MEDIA_CATEGORY_LABEL[value] }))}
               />
             </FormField>
           </div>
 
-          {!file ? (
-            <>
-              <button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setDragging(true);
-                }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  setDragging(false);
-                  accept(event.dataTransfer.files[0]);
-                }}
-                disabled={!can.canManageMedia.allowed}
-                className={cn(
-                  "flex w-full flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-10 text-center transition",
-                  dragging ? "border-[#1A73E8] bg-[#F8FBFF]" : "border-[#DADCE0] bg-[#F8F9FA] hover:border-[#9AA0A6]",
-                  !can.canManageMedia.allowed && "cursor-not-allowed opacity-60",
-                  gb.focus,
-                )}
-              >
-                <span className="grid size-12 place-items-center rounded-full bg-white text-[#1A73E8] shadow-[0_1px_3px_rgba(60,64,67,0.2)]">
-                  <Upload className="size-5" />
-                </span>
-                <span className="mt-3 text-[13.5px] font-medium text-[#202124]">Drag and drop a photo or video</span>
-                <span className="mt-1 text-[12px] text-[#5F6368]">JPG, PNG, WebP or MP4 · up to {fileSize(LIMITS.mediaBytes)} · at least {LIMITS.mediaMinPx}px</span>
-              </button>
-              <input
-                ref={inputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,video/mp4"
-                hidden
-                onChange={(event) => {
-                  accept(event.target.files?.[0]);
-                  event.target.value = "";
-                }}
-              />
-              <div>
-                <p className="mb-2 text-[12px] font-medium uppercase tracking-[0.04em] text-[#5F6368]">Or pick from your media library</p>
-                <div className="grid grid-cols-4 gap-2">
-                  {MEDIA_LIBRARY.slice(0, 4).map((url) => (
-                    <button
-                      key={url}
-                      type="button"
-                      onClick={() => setFile({ name: url.split("/").pop() ?? "image", url, size: 820_000, width: 1600, height: 1200 })}
-                      className={cn("rounded-md ring-offset-2 hover:ring-2 hover:ring-[#DADCE0]", gb.focus)}
-                    >
-                      <Thumb src={url} sizes="120px" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </>
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragging(false);
+              addFiles(event.dataTransfer.files);
+            }}
+            disabled={!can.canManageMedia.allowed || state === "uploading"}
+            className={cn(
+              "flex w-full flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-7 text-center transition",
+              dragging ? "border-[#1A73E8] bg-[#F8FBFF]" : "border-[#DADCE0] bg-[#F8F9FA] hover:border-[#9AA0A6]",
+              !can.canManageMedia.allowed && "cursor-not-allowed opacity-60",
+              gb.focus,
+            )}
+          >
+            <span className="grid size-11 place-items-center rounded-full bg-white text-[#1A73E8] shadow-[0_1px_3px_rgba(60,64,67,0.2)]">
+              <Upload className="size-5" />
+            </span>
+            <span className="mt-2.5 text-[13.5px] font-medium text-[#202124]">Drag and drop photos or videos, or click to choose</span>
+            <span className="mt-1 text-[12px] text-[#5F6368]">Photos: JPG, PNG, WebP up to 10 MB (made smaller automatically above 5 MB) · Videos: MP4/MOV up to 40 MB, 30 s, 720p+</span>
+          </button>
+          <input
+            ref={inputRef}
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime"
+            hidden
+            onChange={(event) => {
+              addFiles(event.target.files);
+              event.target.value = "";
+            }}
+          />
+
+          {live ? (
+            companyId && clientId ? (
+              <LibraryImagePicker companyId={companyId} clientId={clientId} disabled={state === "uploading"} onPick={addFromLibrary} className="h-9 rounded-md border border-[#DADCE0] bg-white px-3 text-[12px] font-medium text-[#3C4043] hover:bg-[#F8F9FA]" />
+            ) : null
           ) : (
-            <div className="rounded-lg border border-[#E8EAED] p-3">
-              <div className="flex items-start gap-3">
-                <Thumb src={file.url} className="w-28" sizes="112px" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium text-[#202124]">{file.name}</p>
-                  <p className="text-[12px] text-[#5F6368]">
-                    {fileSize(file.size)} · {file.width}x{file.height}px · {MEDIA_CATEGORY_LABEL[category]}
-                  </p>
-                  {state === "uploading" && (
-                    <div className="mt-2">
-                      <Meter value={progress} tone="blue" />
-                      <p className="mt-1 text-[11.5px] text-[#5F6368]">Uploading {progress}%</p>
-                    </div>
-                  )}
-                  {state === "error" && <p className="mt-2 text-[12px] font-medium text-[#C5221F]">Upload failed. Try again.</p>}
-                </div>
-                {state !== "uploading" && (
-                  <Button size="xs" variant="ghost" onClick={() => setFile(null)}>
-                    Remove
-                  </Button>
-                )}
+            <div>
+              <p className="mb-2 text-[12px] font-medium uppercase tracking-[0.04em] text-[#5F6368]">Or pick a sample photo</p>
+              <div className="grid grid-cols-4 gap-2">
+                {MEDIA_LIBRARY.slice(0, 4).map((url) => (
+                  <button
+                    key={url}
+                    type="button"
+                    onClick={() => setQueue((items) => [...items, { id: `${url}-${items.length}`, name: url.split("/").pop() ?? "image", kind: "PHOTO", preview: url, sourceUrl: url, status: "ready", note: null, size: 820_000, width: 1600, height: 1200 }])}
+                    className={cn("rounded-md ring-offset-2 hover:ring-2 hover:ring-[#DADCE0]", gb.focus)}
+                  >
+                    <Thumb src={url} sizes="120px" />
+                  </button>
+                ))}
               </div>
             </div>
+          )}
+
+          {queue.length > 0 && (
+            <ul className="divide-y divide-[#F1F3F4] rounded-lg border border-[#E8EAED]">
+              {queue.map((item) => (
+                <li key={item.id} className="flex items-center gap-3 px-3 py-2">
+                  {item.preview ? <Thumb src={item.preview} className="w-14 shrink-0" sizes="56px" /> : <span className="grid size-14 shrink-0 place-items-center rounded-md bg-[#F1F3F4] text-[10px] font-semibold text-[#5F6368]">VIDEO</span>}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12.5px] font-medium text-[#202124]">{item.name}</p>
+                    <p className={cn("text-[11.5px]", item.status === "failed" ? "text-[#C5221F]" : "text-[#5F6368]")}>
+                      {item.status === "checking"
+                        ? "Checking…"
+                        : item.status === "uploading"
+                          ? "Uploading…"
+                          : item.status === "done"
+                            ? "Done"
+                            : item.status === "failed"
+                              ? "Can't upload"
+                              : `${item.kind === "VIDEO" ? "Video" : MEDIA_CATEGORY_LABEL[category]} · ${fileSize(item.size)}${item.width ? ` · ${item.width}×${item.height}` : ""}`}
+                      {item.note ? ` · ${item.note}` : ""}
+                    </p>
+                  </div>
+                  {item.status !== "uploading" && item.status !== "done" && state !== "uploading" && (
+                    <Button size="xs" variant="ghost" onClick={() => setQueue((items) => items.filter((entry) => entry.id !== item.id))}>
+                      Remove
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
           )}
 
           {error && (
@@ -628,10 +674,10 @@ function UploadMediaBody({
         </div>
         <DialogFooter className="border-t border-[#E8EAED] px-5 py-3">
           <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={state === "uploading"}>
-            Cancel
+            {state === "error" ? "Close" : "Cancel"}
           </Button>
-          <Button variant="primary" icon={ImagePlus} loading={state === "uploading"} disabled={!file} disabledReason="Choose a file first" gate={can.canManageMedia} onClick={() => void start()}>
-            Upload
+          <Button variant="primary" icon={ImagePlus} loading={state === "uploading"} disabled={!ready.length || busy} disabledReason="Add at least one file that passed the checks" gate={can.canManageMedia} onClick={() => void start()}>
+            {ready.length > 1 ? `Upload ${ready.length} files` : "Upload"}
           </Button>
         </DialogFooter>
       </DialogContent>

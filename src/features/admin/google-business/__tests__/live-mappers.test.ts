@@ -45,8 +45,9 @@ describe("profile mapping (Business Information API v1 shapes)", () => {
     assert.deepEqual(mapped.additionalCategoryIds, ["categories/gcid:bakery"]);
     assert.equal(mapped.description, "Good coffee");
     assert.deepEqual(categoriesOf([profile(), profile()]), [
-      { categoryId: "categories/gcid:cafe", displayName: "Cafe" },
-      { categoryId: "categories/gcid:bakery", displayName: "Bakery" },
+      // Live categories offer the Services editor; Google itself refuses services for a category that cannot have them.
+      { categoryId: "categories/gcid:cafe", displayName: "Cafe", supportsServices: true },
+      { categoryId: "categories/gcid:bakery", displayName: "Bakery", supportsServices: true },
     ]);
   });
 
@@ -149,5 +150,20 @@ describe("performance and keywords", () => {
     const keywords = toKeywords("locations/123", current, previous);
     assert.deepEqual(keywords.map((k) => [k.query, k.previousImpressions, k.isThreshold]), [["cafe", 100, false], ["rare", null, true], ["new", null, false]]);
     assert.deepEqual(toKeywords("l", null, null), []);
+  });
+});
+
+describe("Google Business services mapping", () => {
+  it("reads structured and custom services and parses prices", async () => {
+    const { mapProfileBody, parseServicePrice, readableServiceType } = await import("../live/google-business-api");
+    const mapped = mapProfileBody({ resourceMappingId: "m", externalResourceId: "locations/1", providerLocationId: "locations/1", title: "X", address: null, phoneNumbers: null, websiteUri: null, categories: null, regularHours: null, openInfo: null, metadata: null, services: [
+      { kind: "structured", name: "job_type_id:body_transport", description: null, serviceTypeId: "job_type_id:body_transport", category: null, price: { amount: 2500, currencyCode: "INR" } },
+      { kind: "freeform", name: "Ashes repatriation", description: "Worldwide", serviceTypeId: null, category: "c", price: null },
+    ] });
+    assert.deepEqual(mapped.services.map((s) => [s.name, s.priceLabel, s.serviceTypeId ?? null]), [["Body transport", "2500", "job_type_id:body_transport"], ["Ashes repatriation", "", null]]);
+    assert.equal(readableServiceType("job_type_id:cremation_services"), "Cremation services");
+    assert.equal(parseServicePrice("₹ 2,500"), 2500);
+    assert.equal(parseServicePrice(""), null);
+    assert.ok(Number.isNaN(parseServicePrice("about 2k")!));
   });
 });

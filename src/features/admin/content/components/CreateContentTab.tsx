@@ -49,6 +49,7 @@ import { useFeature } from "@/lib/feature-flags/use-feature";
 import { ScheduledPostsPanel } from "./ScheduledPostsPanel";
 import { UTMBuilder } from "./UTMBuilder";
 import { PlatformValidationPanel } from "./PlatformValidation";
+import { InstagramCollaborators, LinkedInMentions, SizeAdvisorCard, type LinkedInMentionPick } from "./post-extras";
 
 /** Backend draft-variant channel → the composer's platform key. */
 const CHANNEL_TO_PLATFORM: Record<string, Platform> = {
@@ -132,6 +133,15 @@ export function CreateContentTab({ seed, initialPlatforms = ["instagram", "faceb
     tone: "Positive",
   });
   const [platformOverrides, setPlatformOverrides] = useState<Partial<Record<Platform, PlatformOverride>>>(() => Object.fromEntries((seed?.draft?.variants ?? []).map(v => [CHANNEL_TO_PLATFORM[v.channel], {enabled: v.content !== null && htmlToPlainText(v.content) !== htmlToPlainText(seed?.draft?.content ?? ""), caption: v.content ?? undefined}]).filter(([p]) => Boolean(p))));
+  // Instagram collab accounts and LinkedIn page mentions, kept on the channel's draft variant options.
+  const [igCollaborators, setIgCollaborators] = useState<string[]>(() => {
+    const raw = seed?.draft?.variants.find((v) => v.channel === "INSTAGRAM_ACCOUNT")?.options?.collaborators;
+    return Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : [];
+  });
+  const [liMentions, setLiMentions] = useState<LinkedInMentionPick[]>(() => {
+    const raw = seed?.draft?.variants.find((v) => v.channel === "LINKEDIN_ORGANIZATION")?.options?.mentions;
+    return Array.isArray(raw) ? (raw as LinkedInMentionPick[]).filter((m) => m && typeof m.urn === "string" && typeof m.name === "string") : [];
+  });
   const [masterRatio, setMasterRatio] = useState<MediaRatio>("4:5");
   const [platformRatios, setPlatformRatios] = useState<Partial<Record<Platform, string>>>({});
   const [selectedPlacement, setSelectedPlacement] = useState<Partial<Record<Platform, string>>>({});
@@ -190,6 +200,8 @@ export function CreateContentTab({ seed, initialPlatforms = ["instagram", "faceb
             type: asset.kind === "IMAGE" ? "image" : "video",
             name: `asset-${asset.id.slice(0, 8)}.${asset.format?.toLowerCase() || (asset.kind === "IMAGE" ? "jpg" : "mp4")}`,
             alt: asset.mimeType,
+            width: asset.width ?? undefined,
+            height: asset.height ?? undefined,
           })),
         );
       } catch (err) {
@@ -235,6 +247,8 @@ export function CreateContentTab({ seed, initialPlatforms = ["instagram", "faceb
           type: record.kind === "IMAGE" ? "image" : "video",
           name: file.name,
           alt: record.mimeType,
+          width: record.width ?? undefined,
+          height: record.height ?? undefined,
         };
         setLibraryMedia((prev) => (prev.some((m) => m.id === asset.id) ? prev : [asset, ...prev]));
         setMasterContent((prev) => {
@@ -297,7 +311,11 @@ export function CreateContentTab({ seed, initialPlatforms = ["instagram", "faceb
       const key = platform === "facebook" ? "FACEBOOK_PAGE" : platform === "instagram" ? "INSTAGRAM_ACCOUNT" : "LINKEDIN_ORGANIZATION";
       const override = platformOverrides[platform];
       const altText = ((override?.enabled ? override.altText : undefined) ?? masterContent.altText ?? "").trim().slice(0, 1000);
-      variants[key] = { content, options: altText && imageIds.length ? { altTexts: Object.fromEntries(imageIds.map((id) => [id, altText])) } : null };
+      const options: Record<string, unknown> = {};
+      if (altText && imageIds.length) options.altTexts = Object.fromEntries(imageIds.map((id) => [id, altText]));
+      if (platform === "instagram" && igCollaborators.length) options.collaborators = igCollaborators;
+      if (platform === "linkedin" && liMentions.length) options.mentions = liMentions;
+      variants[key] = { content, options: Object.keys(options).length ? options : null };
     }
     if (!Object.keys(variants).length) {toast.error("Select at least one channel before saving a draft.");return null;}
     // NOTE: Google Business has no draft-variant support in the backend yet
@@ -383,7 +401,7 @@ export function CreateContentTab({ seed, initialPlatforms = ["instagram", "faceb
     }
     if (result) for (const key of ["content-drafts", "content-approvals", "content-approval-counts", "content-approval-detail"]) void queryClient.invalidateQueries({queryKey:[key,companyId,clientId]});
     return result;
-  }, [canWrite, queryClient, companyId, clientId, masterContent, channels, platformOverrides, platformUtms, globalUtm, savedDraftId, currentRevision, savedAssetIds]);
+  }, [canWrite, queryClient, companyId, clientId, masterContent, channels, platformOverrides, platformUtms, globalUtm, savedDraftId, currentRevision, savedAssetIds, igCollaborators, liMentions]);
 
   /** Saves the draft, then asks an owner or admin to review it (the draft review flow; an approver is decided by role, not chosen here). */
   const handleSendForReview = useCallback(async () => {
@@ -755,6 +773,11 @@ export function CreateContentTab({ seed, initialPlatforms = ["instagram", "faceb
             </div>
           )}
         </section>
+
+        {/* Size advice for the chosen platforms, Instagram collab and LinkedIn page mentions */}
+        <SizeAdvisorCard channels={channels} contentTypes={contentTypes} media={masterContent.media ?? []} />
+        {channels.includes("instagram") && <InstagramCollaborators value={igCollaborators} onChange={setIgCollaborators} />}
+        {channels.includes("linkedin") && <LinkedInMentions companyId={companyId} clientId={clientId} value={liMentions} onChange={setLiMentions} />}
 
         {/* Ratio Selector */}
         <RatioSelector
