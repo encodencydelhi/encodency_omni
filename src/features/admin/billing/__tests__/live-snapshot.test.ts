@@ -27,6 +27,23 @@ const input = (over: Partial<LiveSnapshotInput> = {}): LiveSnapshotInput => ({
 });
 
 describe("live billing snapshot", () => {
+  it("uses the enforced AI allowance for the current plan when the catalog still has the base limit", () => {
+    const source = input();
+    const { plans } = mapPlans({ plans: [{ id: 'p1', name: 'Growth', monthlyPrice: 499900, maxClients: 10, maxAiTokens: 100000, automationEnabled: true }], gateway: { provider: 'RAZORPAY', configured: false } }, { ...source.summary, limits: { maxClients: 10, maxAiTokens: 1000 } });
+    assert.equal(plans[0]!.limits.aiCredits, 1000);
+  });
+  it("shows capacity held by pending requests without calling it consumed usage", () => {
+    const snapshot = buildLiveSnapshot(input({ summary: { ...input().summary, reservedAiTokens: 97500 } }));
+    const row = usageRows(snapshot).find(metric => metric.key === 'aiCredits')!;
+    assert.equal(row.used, 2500);
+    assert.equal(row.reserved, 97500);
+    assert.equal(row.remaining, 0);
+    assert.equal(row.state, 'exhausted');
+    assert.equal(row.percent, 100);
+    const attention = attentionItems(snapshot, Date.parse('2026-10-20T00:00:00Z')).find(item => item.id === 'limit-aiCredits');
+    assert.match(attention!.title, /reserved/i);
+    assert.match(attention!.description, /97,500.*reserved/);
+  });
   it("shows the real plan, converting paise to rupees, and the real limits and usage", () => {
     const snapshot = buildLiveSnapshot(input());
     assert.equal(snapshot.plans.length, 1);

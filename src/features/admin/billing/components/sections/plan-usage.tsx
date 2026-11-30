@@ -229,7 +229,8 @@ function UsageRowItem({ row }: { row: UsageRow }) {
             {row.limit === null ? "—" : `${row.percent}%`}
           </span>
         </div>
-        <UsageMeter percent={row.percent} state={row.state} label={`${meta.label}: ${row.limit === null ? "unlimited" : `${row.percent}% used`}`} />
+        <UsageMeter percent={row.percent} state={row.state} label={`${meta.label}: ${row.limit === null ? "unlimited" : `${row.percent}% used${row.reserved > 0 ? " or reserved" : ""}`}`} />
+        {row.reserved > 0 && <p className="mt-1 text-[11.5px] text-[#6B7890]">{formatUsed(row.key, row.reserved)} reserved for pending requests; {formatUsed(row.key, row.remaining ?? 0)} available.</p>}
       </div>
 
       <div className="col-start-2 row-start-1 flex justify-end md:col-start-3 md:justify-start">

@@ -14,8 +14,10 @@ export function CreditsCard() {
   const { gates, can, openFlow } = useBilling();
   const { credits, creditPacks } = snapshot;
   const total = credits.included + credits.purchased;
-  const percent = total ? Math.round((credits.used / total) * 100) : 0;
-  const state = usageState(credits.used, total);
+  const occupied = credits.used + (credits.reserved ?? 0);
+  const percent = total ? Math.round((occupied / total) * 100) : 0;
+  const state = usageState(occupied, total);
+  const pending = (credits.reserved ?? 0) > 0;
   const cheapest = [...creditPacks].sort((a, b) => a.price / a.credits - b.price / b.credits)[0];
 
   return (
@@ -25,15 +27,15 @@ export function CreditsCard() {
         icon={Sparkles}
         title="AI credits"
         description="Used by captions, replies, reports and SEO suggestions"
-        badge={state !== "healthy" ? <Badge tone={state === "exhausted" ? "red" : "amber"}>{state === "exhausted" ? "Used up" : "Running low"}</Badge> : undefined}
+        badge={state !== "healthy" ? <Badge tone={state === "exhausted" ? "red" : "amber"}>{state === "exhausted" ? credits.used < total && pending ? "Reserved by pending requests" : "Used up" : "Running low"}</Badge> : undefined}
       />
       <div className="flex flex-1 flex-col px-4 pb-4">
         <p className="flex flex-wrap items-baseline gap-x-1.5">
           <span className="text-[22px] font-semibold leading-7 tracking-[-0.02em] tabular-nums text-[#0F1B3D]">{count(credits.used)}</span>
           <span className="text-[13px] tabular-nums text-[#6B7890]">/ {count(total)} used</span>
-          <span className="ml-auto text-[12px] font-semibold tabular-nums text-[#3C4A66]">{percent}%</span>
+          <span className="ml-auto text-[12px] font-semibold tabular-nums text-[#3C4A66]">{percent}%{pending ? " used or reserved" : ""}</span>
         </p>
-        <UsageMeter percent={percent} state={state} className="mt-1.5" label={`AI credits: ${percent}% used`} />
+        <UsageMeter percent={percent} state={state} className="mt-1.5" label={`AI credits: ${percent}% used${pending ? " or reserved" : ""}`} />
         <dl className="mt-3 grid grid-cols-3 gap-2 text-[12px]">
           <div>
             <dt className="text-[#6B7890]">Remaining</dt>

@@ -133,6 +133,7 @@ export type UsageState = "healthy" | "near" | "exhausted" | "unlimited";
 export interface UsageRow {
   key: LimitKey;
   used: number;
+  reserved: number;
   limit: number | null;
   /** 0–100+, rounded. */
   percent: number;
@@ -156,16 +157,18 @@ export function usageRows(snapshot: BillingSnapshot): UsageRow[] {
     const metric = snapshot.usage.find((item) => item.key === key);
     const isCredits = key === "aiCredits";
     const used = isCredits ? snapshot.credits.used : (metric?.used ?? 0);
+    const reserved = isCredits ? snapshot.credits.reserved ?? 0 : 0;
     const base = isCredits ? snapshot.credits.included : limits[key];
     const extra = isCredits ? snapshot.credits.purchased : base === null || plan.limits[key] === null ? 0 : base - (plan.limits[key] ?? 0);
     const limit = base === null ? null : isCredits ? base + snapshot.credits.purchased : base;
     return {
       key,
       used,
+      reserved,
       limit,
-      percent: limit ? Math.round((used / limit) * 100) : 0,
-      state: usageState(used, limit),
-      remaining: limit === null ? null : Math.max(limit - used - (isCredits ? snapshot.credits.reserved ?? 0 : 0), 0),
+      percent: limit ? Math.round(((used + reserved) / limit) * 100) : 0,
+      state: usageState(used + reserved, limit),
+      remaining: limit === null ? null : Math.max(limit - used - reserved, 0),
       resets: metric?.resets ?? false,
       extra,
     };
@@ -697,13 +700,13 @@ export function attentionItems(snapshot: BillingSnapshot, now: number): Attentio
         id: `limit-${row.key}`,
         severity: exhausted ? "critical" : "warning",
         title: isCredits
-          ? `AI credits ${row.percent}% used`
+          ? row.reserved > 0 ? `AI credits ${row.percent}% used or reserved` : `AI credits ${row.percent}% used`
           : row.key === "teamMembers"
             ? exhausted
               ? "Team seats are full"
               : "Team seats almost full"
             : `${meta.label} ${exhausted ? "limit reached" : "almost at limit"}`,
-        description: `${formatUsed(row.key, row.used)} of ${formatLimit(row.key, row.limit)} ${meta.unit} used${row.resets ? `, resets ${shortDate(snapshot.credits.resetsAt)}` : ""}. ${exhausted ? "New ones can't be added until you make room." : `${row.remaining !== null ? formatUsed(row.key, row.remaining) : "Some"} left.`
+        description: `${formatUsed(row.key, row.used)} of ${formatLimit(row.key, row.limit)} ${meta.unit} used${row.reserved > 0 ? `, ${formatUsed(row.key, row.reserved)} reserved for pending requests` : ""}${row.resets ? `, resets ${shortDate(snapshot.credits.resetsAt)}` : ""}. ${exhausted ? "New ones can't be added until you make room." : `${row.remaining !== null ? formatUsed(row.key, row.remaining) : "Some"} left.`
           }`,
         action: isCredits ? { kind: "buy_credits", label: "Buy credits" } : { kind: "upgrade", label: "Upgrade plan" },
         secondary: isCredits ? { kind: "upgrade", label: "Upgrade plan" } : addOnFor ? { kind: "add_on", limit: row.key, label: `Add ${addOnFor.unitLabel === "pack of 5" ? "channels" : `${addOnFor.unitLabel}s`}` } : meta.link ? { kind: "link", href: meta.link.href, label: meta.link.label } : undefined,
