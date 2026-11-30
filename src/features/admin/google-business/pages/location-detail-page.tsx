@@ -271,10 +271,10 @@ function LocationHeader({ location }: { location: Location }) {
 
 function LocationOverview({ location, onOpenTab }: { location: Location; onOpenTab: (tab: TabValue) => void }) {
   const { reviews, posts, media, categories, capabilitiesFor } = useGbp();
-  const { period, days, label: periodLabel } = usePeriod();
+  const { days, label: periodLabel, range } = usePeriod();
   const can = capabilitiesFor(location.locationId);
   const ids = useMemo(() => [location.locationId], [location.locationId]);
-  const metrics = useMetrics(ids, period);
+  const metrics = useMetrics(ids, range);
   const health = useProfileHealth(location.locationId);
   const issues = useAttention(location.locationId);
   const [healthOpen, setHealthOpen] = useState(false);

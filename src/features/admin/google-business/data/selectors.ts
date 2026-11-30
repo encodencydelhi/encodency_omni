@@ -279,12 +279,41 @@ export function buildMetricSeries(performance: LocationPerformance[], locationId
   });
 }
 
+/**
+ * The daily metrics between two calendar days (inclusive), summed over the chosen locations. Days Google has not
+ * reported yet are not in the stored series, so they are simply absent (never invented as zero).
+ */
+export function buildMetricSeriesBetween(performance: LocationPerformance[], locationIds: string[], startDate: string, endDate: string): MetricSeriesPoint[] {
+  const scoped = performance.filter((p) => locationIds.includes(p.locationId));
+  const byDate = new Map<string, Record<MetricKey, number>>();
+  for (const location of scoped) {
+    for (const point of location.series) {
+      if (point.date < startDate || point.date > endDate) continue;
+      const row = byDate.get(point.date) ?? (Object.fromEntries((Object.keys(METRICS) as MetricKey[]).map((m) => [m, 0])) as Record<MetricKey, number>);
+      for (const metric of Object.keys(METRICS) as MetricKey[]) row[metric] += metricValue(point, metric);
+      byDate.set(point.date, row);
+    }
+  }
+  return [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, values]) => ({ date, values }));
+}
+
+/** The newest day Google reported for any of these locations, or null. */
+export function latestReportedDay(performance: LocationPerformance[]): string | null {
+  let latest: string | null = null;
+  for (const location of performance) {
+    const last = location.series.at(-1)?.date;
+    if (last && (latest === null || last > latest)) latest = last;
+  }
+  return latest;
+}
+
 export function sumMetric(series: MetricSeriesPoint[], metric: MetricKey): number {
   return series.reduce((sum, point) => sum + point.values[metric], 0);
 }
 
+/** Length of the rolling presets (kept for the "last N days" callers; calendar periods use `resolveWindow`). */
 export function periodDays(period: Period): number {
-  return period === "7d" ? 7 : period === "90d" ? 90 : 30;
+  return period === "7d" ? 7 : period === "90d" ? 90 : period === "today" || period === "yesterday" ? 1 : 30;
 }
 
 /** Bookings only appear when Google actually reports them for the account. */

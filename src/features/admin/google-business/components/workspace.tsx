@@ -32,6 +32,7 @@ import { useDebounced } from "../hooks/use-now";
 import { UnsavedChangesDialog } from "../hooks/use-unsaved-changes";
 import { PERIODS, VERIFICATION_LABEL, gbRoutes, type Period } from "../lib/constants";
 import { relative } from "../lib/format";
+import { MAX_HISTORY_DAYS, addDays, formatDay, formatRange, isIsoDay, localToday } from "../lib/date-window";
 import { useGbp } from "../store/gbp-store";
 import { CreatePostShortcut, UploadMediaDialog } from "./dialogs";
 import { LoadErrorState, NotConnectedState, PageSkeleton } from "./states";
@@ -134,20 +135,72 @@ function WorkspaceHeader({ tabLabel }: { tabLabel: string }) {
   );
 }
 
+/**
+ * Presets (Today … Last month) plus a custom From–To range. Google reports performance 2-3 days late, so the newest
+ * reported day is shown, and a range reaching past it says how many of its days are not reported yet.
+ */
 function DateRangeSelect() {
-  const { period } = usePeriod();
-  const { set } = useQueryState(useMemo(() => ({ period: "30d" }), []));
+  const { period, range } = usePeriod();
+  const { set } = useQueryState(useMemo(() => ({ period: "30d", from: "", to: "" }), []));
+  const today = localToday();
+  const oldest = addDays(today, -(MAX_HISTORY_DAYS - 1));
+  const [from, setFrom] = useState(range.startDate);
+  const [to, setTo] = useState(range.endDate);
+  const [customOpen, setCustomOpen] = useState(false);
+  const valid = isIsoDay(from) && isIsoDay(to) && from <= to && from >= oldest && to <= today;
+
+  const choose = (value: Period) => {
+    if (value === "custom") {
+      setFrom(range.startDate);
+      setTo(range.endDate);
+      setCustomOpen(true);
+      return;
+    }
+    setCustomOpen(false);
+    set({ period: value, from: "", to: "" });
+  };
+
+  const pending = range.latestReported && range.unreportedDays > 0 ? (range.unreportedDays === range.days ? "Pending" : `${range.unreportedDays}d pending`) : null;
   return (
-    <SelectMenu<Period>
-      label="Date range"
-      icon={CalendarDays}
-      size="md"
-      align="end"
-      value={period}
-      onChange={(value) => set({ period: value })}
-      options={PERIODS.map((option) => ({ value: option.value, label: option.label }))}
-      className="h-9"
-    />
+    <div className="flex items-center gap-2">
+      <span
+        className="hidden whitespace-nowrap text-[11px] text-[#80868B] lg:inline"
+        title={`${formatRange(range.startDate, range.endDate)}. Google reports performance 2-3 days late${range.latestReported ? `; newest data: ${formatDay(range.latestReported)}` : ""}.`}
+      >
+        {range.latestReported ? `Data till ${formatDay(range.latestReported, false)}` : "No data yet"}
+        {pending ? <span className="ml-1 rounded bg-amber-50 px-1 py-px text-amber-700">{pending}</span> : null}
+      </span>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <SelectMenu<Period>
+          label="Date range"
+          icon={CalendarDays}
+          size="md"
+          align="end"
+          value={customOpen ? "custom" : period}
+          onChange={choose}
+          options={PERIODS.map((option) => ({ value: option.value, label: option.value === "custom" && period === "custom" && !customOpen ? range.label : option.label }))}
+          className="h-9"
+        />
+        {customOpen && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#DADCE0] bg-white px-2 py-1">
+            <label className="flex items-center gap-1 text-[11.5px] text-[#5F6368]">
+              From
+              <input type="date" value={from} min={oldest} max={today} onChange={(e) => setFrom(e.target.value)} className="h-7 rounded border border-[#DADCE0] px-1.5 text-[12px] text-[#202124]" />
+            </label>
+            <label className="flex items-center gap-1 text-[11.5px] text-[#5F6368]">
+              To
+              <input type="date" value={to} min={oldest} max={today} onChange={(e) => setTo(e.target.value)} className="h-7 rounded border border-[#DADCE0] px-1.5 text-[12px] text-[#202124]" />
+            </label>
+            <Button size="sm" variant="primary" disabled={!valid} disabledReason="Choose a start and end date within the last 18 months" onClick={() => { set({ period: "custom", from, to }); setCustomOpen(false); }}>
+              Apply
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setCustomOpen(false)}>
+              Cancel
+            </Button>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -499,7 +552,7 @@ function DisconnectedState() {
 
 function WorkspaceTabs({ activeLabel }: { activeLabel: string }) {
   const { reviews, posts, locations, status, can, syncLocations, connection } = useGbp();
-  const { period } = usePeriod();
+  const { period, range } = usePeriod();
   const { selected } = useLocationScope();
   const router = useRouter();
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -513,7 +566,13 @@ function WorkspaceTabs({ activeLabel }: { activeLabel: string }) {
   const withContext = (href: string, label: string) => {
     const params = new URLSearchParams();
     if (selected !== ALL_LOCATIONS) params.set("location", selected);
-    if (period !== "30d" && PERIOD_TABS.has(label)) params.set("period", period);
+    if (period !== "30d" && PERIOD_TABS.has(label)) {
+      params.set("period", period);
+      if (period === "custom") {
+        params.set("from", range.startDate);
+        params.set("to", range.endDate);
+      }
+    }
     const query = params.toString();
     return query ? `${href}?${query}` : href;
   };

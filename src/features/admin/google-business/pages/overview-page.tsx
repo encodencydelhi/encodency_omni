@@ -61,8 +61,8 @@ const KPI_ICONS: Record<MetricKey, typeof Eye> = {
 export function OverviewPage() {
   const { locations, reviews, can } = useGbp();
   const { scopedIds, selected, location } = useLocationScope();
-  const { period, days, label } = usePeriod();
-  const metrics = useMetrics(scopedIds, period);
+  const { days, label, range } = usePeriod();
+  const metrics = useMetrics(scopedIds, range);
   const [metric, setMetric] = useState<MetricKey>("searchImpressions");
   const [healthOpen, setHealthOpen] = useState(false);
   const [attentionOpen, setAttentionOpen] = useState(false);
@@ -583,9 +583,9 @@ function SearchQueriesCard({ className }: { className?: string }) {
 
 function CustomerActionsCard({ className, hasBookings }: { className?: string; hasBookings: boolean }) {
   const { scopedIds } = useLocationScope();
-  const { period } = usePeriod();
+  const { range } = usePeriod();
   const { can } = useGbp();
-  const metrics = useMetrics(scopedIds, period);
+  const metrics = useMetrics(scopedIds, range);
 
   const rows: { key: MetricKey; icon: typeof Phone }[] = [
     { key: "callClicks", icon: Phone },

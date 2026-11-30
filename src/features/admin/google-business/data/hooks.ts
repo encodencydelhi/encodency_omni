@@ -7,15 +7,16 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 import { PERIODS, type Period } from "../lib/constants";
+import { localToday, resolveWindow, type DateWindow } from "../lib/date-window";
 import { useGbp } from "../store/gbp-store";
 import type { AttentionIssue, Location, ProfileHealth } from "../types";
 import {
   ALL_LOCATIONS,
-  buildMetricSeries,
+  buildMetricSeriesBetween,
   computeAttention,
   computeProfileHealth,
   filterKeywords,
-  periodDays,
+  latestReportedDay,
   scopeLocationIds,
   sumMetric,
   type MetricSeriesPoint,
@@ -100,12 +101,20 @@ export function useLocationScope() {
   return { selected, location, scopedIds, setLocation, isAll: selected === ALL_LOCATIONS };
 }
 
-export function usePeriod() {
+/**
+ * The chosen date range (URL: period, plus from/to for a custom range) resolved against the newest day Google reported.
+ * `range` is what every metric reads; `days` and `label` are its length and display name.
+ */
+export function usePeriod(): { period: Period; days: number; label: string; range: DateWindow } {
   const params = useSearchParams();
+  const { performance } = useGbp();
   const raw = params?.get("period");
-  const period: Period = PERIODS.some((p) => p.value === raw) ? (raw as Period) : "30d";
-  const meta = PERIODS.find((p) => p.value === period) ?? PERIODS[1]!;
-  return { period, days: meta.days, label: meta.label };
+  const from = params?.get("from");
+  const to = params?.get("to");
+  const requested: Period = PERIODS.some((p) => p.value === raw) ? (raw as Period) : "30d";
+  const latest = useMemo(() => latestReportedDay(performance), [performance]);
+  const range = useMemo(() => resolveWindow(requested, latest, localToday(), from, to), [requested, latest, from, to]);
+  return { period: range.period, days: range.days, label: range.label, range };
 }
 
 /** Carries the current location and period onto cross-tab links. */
@@ -113,17 +122,25 @@ export function useWithContext() {
   const params = useSearchParams();
   const location = params?.get("location");
   const period = params?.get("period");
+  const from = params?.get("from");
+  const to = params?.get("to");
   return useCallback(
     (href: string) => {
       if (href.startsWith("http")) return href;
       const [path, query = ""] = href.split("?");
       const next = new URLSearchParams(query);
       if (location && !next.has("location")) next.set("location", location);
-      if (period && !next.has("period")) next.set("period", period);
+      if (period && !next.has("period")) {
+        next.set("period", period);
+        if (period === "custom" && from && to) {
+          next.set("from", from);
+          next.set("to", to);
+        }
+      }
       const search = next.toString();
       return search ? `${path}?${search}` : (path as string);
     },
-    [location, period],
+    [location, period, from, to],
   );
 }
 
@@ -135,12 +152,13 @@ export interface MetricTotals {
   spark: (metric: MetricKey) => number[];
 }
 
-export function useMetrics(locationIds: string[], period: Period): MetricTotals {
+/** Metrics for the chosen window and for the equal-length window just before it (the comparison). */
+export function useMetrics(locationIds: string[], range: DateWindow): MetricTotals {
   const { performance } = useGbp();
-  const days = periodDays(period);
+  const { startDate, endDate, previousStartDate, previousEndDate } = range;
   return useMemo(() => {
-    const current = buildMetricSeries(performance, locationIds, days);
-    const previous = buildMetricSeries(performance, locationIds, days, days);
+    const current = buildMetricSeriesBetween(performance, locationIds, startDate, endDate);
+    const previous = buildMetricSeriesBetween(performance, locationIds, previousStartDate, previousEndDate);
     return {
       current,
       previous,
@@ -148,7 +166,7 @@ export function useMetrics(locationIds: string[], period: Period): MetricTotals 
       previousTotal: (metric: MetricKey) => sumMetric(previous, metric),
       spark: (metric: MetricKey) => current.map((point) => point.values[metric]),
     };
-  }, [performance, locationIds, days]);
+  }, [performance, locationIds, startDate, endDate, previousStartDate, previousEndDate]);
 }
 
 export function useKeywords(locationIds: string[]) {

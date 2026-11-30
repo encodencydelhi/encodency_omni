@@ -28,7 +28,8 @@ import {
   type SortDir,
 } from "../components/ui";
 import { useKeywords, useLocationScope, useMetrics, usePeriod, useQueryState } from "../data/hooks";
-import { ALL_LOCATIONS, buildMetricSeries, periodDays, sumMetric } from "../data/selectors";
+import { ALL_LOCATIONS, buildMetricSeriesBetween, sumMetric } from "../data/selectors";
+import type { DateWindow } from "../lib/date-window";
 import { METRICS, METRIC_ORDER, gbRoutes, type MetricKey } from "../lib/constants";
 import { changePct, compact, percent, rating as fmtRating } from "../lib/format";
 import { useGbp } from "../store/gbp-store";
@@ -57,10 +58,10 @@ export function PerformancePage() {
 export function PerformanceWorkspace({ lockedLocationId }: { lockedLocationId?: string }) {
   const { locations, reviews } = useGbp();
   const { scopedIds, selected } = useLocationScope();
-  const { period, days, label } = usePeriod();
+  const { days, label, range } = usePeriod();
   const { values, set } = useQueryState(DEFAULTS);
   const ids = lockedLocationId ? [lockedLocationId] : scopedIds;
-  const metrics = useMetrics(ids, period);
+  const metrics = useMetrics(ids, range);
   const keywords = useKeywords(ids);
   const tab = values.tab as PerformanceTab;
   const metric = (METRIC_ORDER.includes(values.metric as MetricKey) ? values.metric : "searchImpressions") as MetricKey;
@@ -76,7 +77,7 @@ export function PerformanceWorkspace({ lockedLocationId }: { lockedLocationId?: 
         ["Date", ...visibleMetrics.map((key) => METRICS[key].label)],
         ...metrics.current.map((point) => [format(parseISO(point.date), "yyyy-MM-dd"), ...visibleMetrics.map((key) => point.values[key])]),
       ],
-      `google-business-performance-${period}.csv`,
+      `google-business-performance-${range.startDate}_to_${range.endDate}.csv`,
     );
   };
 
@@ -278,7 +279,7 @@ export function PerformanceWorkspace({ lockedLocationId }: { lockedLocationId?: 
         </>
       )}
 
-      {tab === "locations" && !lockedLocationId && <LocationComparison period={period} />}
+      {tab === "locations" && !lockedLocationId && <LocationComparison range={range} />}
 
       {tab === "trends" && <TrendInsights metrics={metrics} reviewsCount={reviews.length} label={label} />}
     </div>
@@ -339,16 +340,16 @@ function ActionsCard({ className, metrics, compare }: { className?: string; metr
   );
 }
 
-function LocationComparison({ period }: { period: ReturnType<typeof usePeriod>["period"] }) {
+function LocationComparison({ range }: { range: DateWindow }) {
   const { locations, performance, reviews } = useGbp();
   const [sort, setSort] = useState<string>("searchImpressions");
   const [dir, setDir] = useState<SortDir>("desc");
-  const days = periodDays(period);
+  const { startDate, endDate } = range;
 
   const rows = useMemo(
     () =>
       locations.map((location) => {
-        const series = buildMetricSeries(performance, [location.locationId], days);
+        const series = buildMetricSeriesBetween(performance, [location.locationId], startDate, endDate);
         const locationReviews = reviews.filter((review) => review.locationId === location.locationId);
         return {
           location,
@@ -361,7 +362,7 @@ function LocationComparison({ period }: { period: ReturnType<typeof usePeriod>["
           rating: location.rating,
         };
       }),
-    [locations, performance, days, reviews],
+    [locations, performance, startDate, endDate, reviews],
   );
 
   const sorted = useMemo(() => {

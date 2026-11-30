@@ -756,8 +756,15 @@ export function toDailySeries(response: GbpPerformanceResponse | null, startDate
   return out;
 }
 
+/**
+ * The newest day Google actually reported a number for. Google lists the latest days too (2-3 days still being
+ * finalised) but with no value, which the backend turns into 0, so a day only counts when some metric is above zero.
+ */
 export function lastReportedDay(response: GbpPerformanceResponse | null): string | null {
-  const dates = (response?.series ?? []).map((point) => point.date).sort();
+  const dates = (response?.series ?? [])
+    .filter((point) => Object.values(point.values ?? {}).some((value) => typeof value === "number" && value > 0))
+    .map((point) => point.date)
+    .sort();
   return dates.length ? dates[dates.length - 1]! : null;
 }
 

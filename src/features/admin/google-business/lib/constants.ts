@@ -44,12 +44,18 @@ export const GBP_MOCK_MODE =
 /* Periods                                                             */
 /* ------------------------------------------------------------------ */
 
-export type Period = "7d" | "30d" | "90d";
+export type Period = "today" | "yesterday" | "7d" | "30d" | "90d" | "this_month" | "last_month" | "custom";
 
-export const PERIODS: { value: Period; label: string; days: number }[] = [
-  { value: "7d", label: "Last 7 days", days: 7 },
-  { value: "30d", label: "Last 30 days", days: 30 },
-  { value: "90d", label: "Last 90 days", days: 90 },
+/** The date-range menu, in order. The window each one stands for is resolved in `lib/date-window.ts`. */
+export const PERIODS: { value: Period; label: string }[] = [
+  { value: "today", label: "Today" },
+  { value: "yesterday", label: "Yesterday" },
+  { value: "7d", label: "Last 7 days" },
+  { value: "30d", label: "Last 30 days" },
+  { value: "90d", label: "Last 90 days" },
+  { value: "this_month", label: "This month" },
+  { value: "last_month", label: "Last month" },
+  { value: "custom", label: "Custom range…" },
 ];
 
 /* ------------------------------------------------------------------ */
