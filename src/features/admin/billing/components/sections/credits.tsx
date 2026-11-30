@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, PackagePlus, Plus, Sparkles } from "lucide-react";
+import { ArrowUpRight, History, PackagePlus, Plus, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { LIMIT_META } from "../../billing-data/config";
 import { useBillingView } from "../../billing-data/hooks";
@@ -59,6 +59,7 @@ export function CreditsCard() {
           </p>
         )}
         <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3.5">
+          <Button size="sm" variant="secondary" icon={History} href="#ai-credit-history">View history</Button>
           <Button size="sm" variant="primary" icon={Plus} gate={gates?.buyCredits} onClick={() => openFlow({ kind: "credits" })}>
             Buy more credits
           </Button>

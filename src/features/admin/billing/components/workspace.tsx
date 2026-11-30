@@ -10,6 +10,7 @@ import { NextPaymentCard, PaymentMethodCard, TwoCardSkeleton } from "./sections/
 import { BillingDetailsCard, ContactsCard } from "./sections/details";
 import { InvoicesCard, PaymentHistoryCard, TableSkeleton } from "./sections/invoices";
 import { AddOnsCard, CreditsCard } from "./sections/credits";
+import { AiCreditHistoryCard } from "./sections/credit-history";
 import { PlanFeaturesCard, PreviewPanel, SubscriptionManagement } from "./sections/management";
 import { Button, Card, EmptyState } from "./ui";
 import { isMockMode } from "../store/billing-store";
@@ -110,6 +111,7 @@ function BillingPage() {
               </div>
             </div>
 
+            <AiCreditHistoryCard />
             <PlanFeaturesCard />
             <SubscriptionManagement />
             {isMockMode && <PreviewPanel />}
