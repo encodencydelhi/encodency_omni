@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BarChart3, Radio, Megaphone, Search, Target, Bot } from "lucide-react";
 import { ErrorState } from "@/components/shared/error-state";
+import { ReportCoverage } from "../../reports/report-coverage";
 import { cn } from "@/lib/utils/cn";
 import type { AnalyticsDashboardData } from "../data/analytics-data";
 import { useAnalyticsDashboard } from "../hooks/use-analytics";
@@ -51,7 +52,7 @@ const emptyAnalyticsData: AnalyticsDashboardData = {
     kpis: [],
     keywords: [],
     trend: [],
-    technical: { issues: [], score: 0 },
+    technical: { issues: [], score: null },
     topPages: [],
   },
   crm: {
@@ -72,91 +73,110 @@ const emptyAnalyticsData: AnalyticsDashboardData = {
 
 export function AnalyticsPage() {
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
-  const { data: liveData, isLoading, error, refetch } = useAnalyticsDashboard();
-
-  if (error) {
-    return <ErrorState error={error} onRetry={() => void refetch()} />;
-  }
-
-  if (isLoading || !liveData) {
-    return (
-      <div className="grid h-80 place-items-center text-[12px] text-[#5E6D89]">
-        Loading live analytics...
-      </div>
-    );
-  }
-
-  const overviewData: AnalyticsDashboardData["overview"] = {
-    kpis: liveData.overview?.kpis || [],
-    trend: (liveData.overview?.trend || liveData.overview?.performanceTrend?.series)?.length
-      ? ((liveData.overview.trend || liveData.overview.performanceTrend?.series) as any[]).map((s) => ({
-          key: s.key || s.id || s.name?.toLowerCase() || "trend",
-          label: s.label || s.name || "Trend",
-          color: s.color || "#EB0711",
-          data: Array.isArray(s.data)
-            ? s.data.map((d: any, idx: number) =>
-                typeof d === "object" && d !== null
-                  ? { date: String(d.date ?? `Day ${idx + 1}`), value: Number(d.value ?? 0) }
-                  : { date: liveData.overview?.performanceTrend?.dates?.[idx] || `Day ${idx + 1}`, value: Number(d ?? 0) }
-              )
-            : [],
-        }))
-      : [],
-    channels: (liveData.overview?.channels || liveData.overview?.channelContribution)?.length
-      ? ((liveData.overview.channels || liveData.overview.channelContribution) as any[]).map((c) => ({
-          key: c.key || c.name?.toLowerCase().replace(/\s+/g, "_") || "ch",
-          label: c.label || c.name || "Channel",
-          value: c.value,
-          color: c.color,
-        }))
-      : [],
-    topCampaigns: Array.isArray(liveData.overview?.topCampaigns)
-      ? (liveData.overview.topCampaigns as any[]).map((c) => ({
-          name: c.name,
-          leads: c.leads ?? 0,
-          conversions: c.conversions ?? 0,
-          score: c.score ?? 0,
-        }))
-      : [],
-    activity: (liveData.overview?.activity || liveData.overview?.liveActivity)?.length
-      ? ((liveData.overview.activity || liveData.overview.liveActivity) as any[]).map((a) => ({
-          id: a.id,
-          title: a.title,
-          meta: a.meta || a.description || "",
-          occurredAt: a.occurredAt || a.timestamp || "",
-          kind: (a.kind || a.type || "lead") as any,
-        }))
-      : [],
-  };
-
+  const [rangeDays, setRangeDays] = useState(30);
+  const { data, isLoading, isFetching, error, refetch } =
+    useAnalyticsDashboard(rangeDays);
   return (
-    <div className="space-y-2">
-      <nav className="flex flex-wrap gap-1 rounded-sm border border-[#DDE4ED] bg-white p-1 shadow-xs">
-        {tabs.map((tab) => (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3">
+        <div>
+          <h1 className="text-lg font-semibold text-slate-900">Analytics</h1>
+          <p className="mt-1 text-xs text-slate-500">
+            Recorded activity for the selected client or accessible clients.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="text-xs text-slate-500">
+            Period{" "}
+            <select
+              aria-label="Analytics period"
+              className="ml-2 rounded border border-slate-200 bg-white px-2 py-2 text-xs"
+              value={rangeDays}
+              onChange={(event) => setRangeDays(Number(event.target.value))}
+            >
+              {[7, 14, 30, 60, 90].map((days) => (
+                <option key={days} value={days}>
+                  Last {days} days
+                </option>
+              ))}
+            </select>
+          </label>
           <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            className={cn(
-              "flex items-center gap-2 rounded-sm px-3 py-2 text-[12px] font-semibold transition-colors cursor-pointer",
-              activeTab === tab.key
-                ? "bg-[#FFF0F1] text-[#EB0711]"
-                : "text-[#5E6D89] hover:bg-slate-50"
-            )}
+            type="button"
+            disabled={isFetching}
+            onClick={() => void refetch()}
+            className="rounded border border-slate-200 px-3 py-2 text-xs font-semibold disabled:opacity-50"
           >
-            <tab.icon className="size-4" />
-            {tab.label}
+            Refresh
           </button>
-        ))}
-      </nav>
-
-      <div>
-        {activeTab === "overview" && <OverviewTab data={overviewData} />}
-        {activeTab === "channels" && <ChannelsTab data={liveData.channels ?? emptyAnalyticsData.channels} />}
-        {activeTab === "campaigns" && <CampaignsTab data={liveData.campaigns ?? emptyAnalyticsData.campaigns} />}
-        {activeTab === "seo" && <SeoTab data={liveData.seo ?? emptyAnalyticsData.seo} />}
-        {activeTab === "crm" && <CrmTab data={liveData.crm ?? emptyAnalyticsData.crm} />}
-        {activeTab === "automation" && <AutomationTab data={liveData.automation ?? emptyAnalyticsData.automation} />}
+        </div>
       </div>
+      {error ? (
+        <ErrorState error={error} onRetry={() => void refetch()} />
+      ) : isLoading || !data ? (
+        <div
+          role="status"
+          className="grid h-64 place-items-center text-xs text-slate-500"
+        >
+          Loading recorded analytics…
+        </div>
+      ) : (
+        <>
+          <ReportCoverage data={data} />
+          <nav
+            className="flex flex-wrap gap-1 rounded-sm border border-[#DDE4ED] bg-white p-1 shadow-xs"
+            aria-label="Analytics sections"
+            role="tablist"
+          >
+            {tabs.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.key}
+                onClick={() => setActiveTab(tab.key)}
+                className={cn(
+                  "flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-xs font-semibold transition-colors",
+                  activeTab === tab.key
+                    ? "bg-[#FFF0F1] text-[#EB0711]"
+                    : "text-[#5E6D89] hover:bg-slate-50",
+                )}
+              >
+                <tab.icon className="size-4" />
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+          <div role="tabpanel">
+            {activeTab === "overview" && (
+              <OverviewTab
+                data={data.overview ?? emptyAnalyticsData.overview}
+              />
+            )}
+            {activeTab === "channels" && (
+              <ChannelsTab
+                data={data.channels ?? emptyAnalyticsData.channels}
+              />
+            )}
+            {activeTab === "campaigns" && (
+              <CampaignsTab
+                data={data.campaigns ?? emptyAnalyticsData.campaigns}
+              />
+            )}
+            {activeTab === "seo" && (
+              <SeoTab data={data.seo ?? emptyAnalyticsData.seo} />
+            )}
+            {activeTab === "crm" && (
+              <CrmTab data={data.crm ?? emptyAnalyticsData.crm} />
+            )}
+            {activeTab === "automation" && (
+              <AutomationTab
+                data={data.automation ?? emptyAnalyticsData.automation}
+              />
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -37,10 +37,10 @@ function Notice({ tone, children }: { tone: "warn" | "info"; children: React.Rea
 
 const small = "h-8 rounded-sm border border-[#DDE4ED] bg-white px-2.5 text-[12px] font-medium text-[#172044] hover:bg-[#F6F8FB] disabled:opacity-50";
 
-export function WorkspaceReportsTab({ clientId, clientName }: { clientId: string | null; clientName: string }) {
+export function WorkspaceReportsTab({ clientId, clientName, defaultRangeDays = 30 }: { clientId: string | null; clientName: string; defaultRangeDays?: number }) {
   const r = useWorkspaceReports(clientId);
   const [format, setFormat] = useState<ReportFormat>("pdf");
-  const [rangeDays, setRangeDays] = useState("30");
+  const [rangeDays, setRangeDays] = useState(String(defaultRangeDays));
   const [editing, setEditing] = useState<WorkspaceSchedule | "new" | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 

@@ -1,15 +1,30 @@
 "use client";
 
-import { TrendAreaChart, ChartLegend } from "@/components/shared/charts/trend-area-chart";
+import {
+  TrendAreaChart,
+  ChartLegend,
+} from "@/components/shared/charts/trend-area-chart";
 import { cn } from "@/lib/utils/cn";
 import type { AnalyticsDashboardData } from "../data/analytics-data";
 import {
-  MousePointerClick, Eye, BarChart3, Percent, FileText, HeartPulse,
+  MousePointerClick,
+  Eye,
+  BarChart3,
+  Percent,
+  FileText,
+  HeartPulse,
   TrendingUp,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-const SEO_ICONS: LucideIcon[] = [MousePointerClick, Eye, BarChart3, Percent, FileText, HeartPulse];
+const SEO_ICONS: LucideIcon[] = [
+  MousePointerClick,
+  Eye,
+  BarChart3,
+  Percent,
+  FileText,
+  HeartPulse,
+];
 
 const ICON_COLORS = [
   "from-[#2563EB] to-[#93C5FD]",
@@ -20,7 +35,13 @@ const ICON_COLORS = [
   "from-[#14B8A6] to-[#5EEAD4]",
 ];
 
-function KpiCard({ kpi, index }: { kpi: AnalyticsDashboardData["seo"]["kpis"][number]; index: number }) {
+function KpiCard({
+  kpi,
+  index,
+}: {
+  kpi: AnalyticsDashboardData["seo"]["kpis"][number];
+  index: number;
+}) {
   const Icon = SEO_ICONS[index];
   const colorClass = ICON_COLORS[index % ICON_COLORS.length];
   const change = kpi.delta?.changePercent ?? 0;
@@ -29,18 +50,26 @@ function KpiCard({ kpi, index }: { kpi: AnalyticsDashboardData["seo"]["kpis"][nu
   return (
     <div className="flex flex-col justify-between gap-1 rounded-sm border border-[#DDE4ED] bg-white p-2.5 shadow-xs transition-all hover:shadow-md hover:border-[#CBD5E1]">
       <div className="flex items-center justify-between">
-        <p className="text-[12px] font-medium text-[#475569] truncate">{kpi.label}</p>
-        <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-sm bg-gradient-to-br", colorClass)}>
+        <p className="text-[12px] font-medium text-[#475569] truncate">
+          {kpi.label}
+        </p>
+        <span
+          className={cn(
+            "flex size-5 shrink-0 items-center justify-center rounded-sm bg-gradient-to-br",
+            colorClass,
+          )}
+        >
           {Icon && <Icon className="size-2.5 text-white" />}
         </span>
       </div>
       <div className="my-1 flex items-baseline gap-1.5">
-        <p className="text-[16px] font-bold leading-none tracking-tight tabular text-[#101A3D]">{kpi.value}</p>
-        {hasDelta && (
-          change > 0 ? (
+        <p className="text-[16px] font-bold leading-none tracking-tight tabular text-[#101A3D]">
+          {kpi.value}
+        </p>
+        {hasDelta &&
+          (change > 0 ? (
             <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-semibold bg-[#E5F7EF] text-[#078359]">
-              <TrendingUp className="size-2.5" />
-              +{change}%
+              <TrendingUp className="size-2.5" />+{change}%
             </span>
           ) : change < 0 ? (
             <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-semibold bg-[#FFE8EA] text-[#D91521]">
@@ -51,10 +80,13 @@ function KpiCard({ kpi, index }: { kpi: AnalyticsDashboardData["seo"]["kpis"][nu
             <span className="inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium bg-[#F1F5F9] text-[#64748B]">
               0%
             </span>
-          )
-        )}
+          ))}
       </div>
-      {kpi.hint && <p className="text-[11.5px] text-[#64748B] truncate" title={kpi.hint}>{kpi.hint}</p>}
+      {kpi.hint && (
+        <p className="text-[11.5px] text-[#64748B] truncate" title={kpi.hint}>
+          {kpi.hint}
+        </p>
+      )}
     </div>
   );
 }
@@ -83,7 +115,8 @@ export function SeoTab({ data }: { data: AnalyticsDashboardData["seo"] }) {
               </>
             ) : (
               <div className="flex h-[240px] items-center justify-center text-[12px] text-[#5E6D89]">
-                Google Search Console not connected. Connect GSC to track organic impressions and clicks.
+                Google Search Console not connected. Connect GSC to track
+                organic impressions and clicks.
               </div>
             )}
           </div>
@@ -107,24 +140,38 @@ export function SeoTab({ data }: { data: AnalyticsDashboardData["seo"] }) {
                 {data.keywords?.length ? (
                   data.keywords.map((kw, idx) => (
                     <tr key={`${kw.keyword}-${idx}`}>
-                      <td className="px-3 py-2 text-[12px] font-medium text-[#354568]">{kw.keyword}</td>
-                      <td className="px-3 py-2 text-right text-[12px] font-semibold">{kw.position}</td>
+                      <td className="px-3 py-2 text-[12px] font-medium text-[#354568]">
+                        {kw.keyword}
+                      </td>
+                      <td className="px-3 py-2 text-right text-[12px] font-semibold">
+                        {kw.position}
+                      </td>
                       <td className="px-3 py-2 text-right">
-                        <span className={`text-[12px] font-semibold ${
-                          kw.trend === "up" ? "text-[#078359]"
-                            : kw.trend === "down" ? "text-[#D91521]"
-                            : "text-[#354568]"
-                        }`}>
+                        <span
+                          className={`text-[12px] font-semibold ${
+                            kw.trend === "up"
+                              ? "text-[#078359]"
+                              : kw.trend === "down"
+                                ? "text-[#D91521]"
+                                : "text-[#354568]"
+                          }`}
+                        >
                           {kw.change}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-right text-[12px] text-[#354568]">{kw.volume}</td>
+                      <td className="px-3 py-2 text-right text-[12px] text-[#354568]">
+                        {kw.volume}
+                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={4} className="px-3 py-10 text-center text-[12px] text-[#5E6D89]">
-                      Search Console not linked. Connect GSC to view ranking search keywords.
+                    <td
+                      colSpan={4}
+                      className="px-3 py-10 text-center text-[12px] text-[#5E6D89]"
+                    >
+                      Search Console not linked. Connect GSC to view ranking
+                      search keywords.
                     </td>
                   </tr>
                 )}
@@ -143,32 +190,58 @@ export function SeoTab({ data }: { data: AnalyticsDashboardData["seo"] }) {
             <div className="flex items-center gap-2">
               <span className="text-[12px] text-[#354568]">SEO Score</span>
               <div className="flex-1 h-3 rounded-sm bg-[#E9EDF3]">
-                <div className="h-full rounded-sm bg-[#078359]" style={{ width: `${data.technical.score}%` }} />
+                <div
+                  className="h-full rounded-sm bg-[#078359]"
+                  style={{ width: `${data.technical.score ?? 0}%` }}
+                />
               </div>
-              <span className="text-[12px] font-semibold">{data.technical.score}/100</span>
+              <span className="text-[12px] font-semibold">
+                {data.technical.score === null
+                  ? "Not recorded"
+                  : `${data.technical.score}/100`}
+              </span>
             </div>
             {data.technical.issues?.length ? (
               data.technical.issues.map((issue, idx) => (
-                <div key={`tech-issue-${idx}-${issue.issue}`} className="flex items-center gap-2">
-                  <span className={`size-2 shrink-0 rounded-full ${
-                    issue.priority === "High" ? "bg-[#D91521]"
-                      : issue.priority === "Medium" ? "bg-[#F59E0B]"
-                      : "bg-[#2563EB]"
-                  }`} />
-                  <span className="flex-1 text-[12px] text-[#354568]">{issue.issue}</span>
-                  <span className="text-[12px] text-[#354568]">{issue.type}</span>
-                  <span className="text-[12px] font-medium">{issue.pages} pages</span>
-                  <span className={`text-[12px] font-semibold ${
-                    issue.priority === "High" ? "text-[#D91521]"
-                      : issue.priority === "Medium" ? "text-[#92700C]"
-                      : "text-[#2563EB]"
-                  }`}>
+                <div
+                  key={`tech-issue-${idx}-${issue.issue}`}
+                  className="flex items-center gap-2"
+                >
+                  <span
+                    className={`size-2 shrink-0 rounded-full ${
+                      issue.priority === "High"
+                        ? "bg-[#D91521]"
+                        : issue.priority === "Medium"
+                          ? "bg-[#F59E0B]"
+                          : "bg-[#2563EB]"
+                    }`}
+                  />
+                  <span className="flex-1 text-[12px] text-[#354568]">
+                    {issue.issue}
+                  </span>
+                  <span className="text-[12px] text-[#354568]">
+                    {issue.type}
+                  </span>
+                  <span className="text-[12px] font-medium">
+                    {issue.pages} pages
+                  </span>
+                  <span
+                    className={`text-[12px] font-semibold ${
+                      issue.priority === "High"
+                        ? "text-[#D91521]"
+                        : issue.priority === "Medium"
+                          ? "text-[#92700C]"
+                          : "text-[#2563EB]"
+                    }`}
+                  >
                     {issue.priority}
                   </span>
                 </div>
               ))
             ) : (
-              <div className="text-[12px] text-[#078359] font-medium">No critical SEO issues detected.</div>
+              <div className="text-[12px] text-[#078359] font-medium">
+                No critical SEO issues detected.
+              </div>
             )}
           </div>
         </section>
@@ -190,15 +263,25 @@ export function SeoTab({ data }: { data: AnalyticsDashboardData["seo"] }) {
                 {data.topPages?.length ? (
                   data.topPages.map((p, idx) => (
                     <tr key={`${p.path}-${idx}`}>
-                      <td className="px-3 py-2 text-[12px] font-medium text-[#354568]">{p.path}</td>
-                      <td className="px-3 py-2 text-right text-[12px] text-[#078359] font-semibold">{p.clicks}</td>
-                      <td className="px-3 py-2 text-right text-[12px] text-[#354568] truncate max-w-[180px]">{p.trend}</td>
+                      <td className="px-3 py-2 text-[12px] font-medium text-[#354568]">
+                        {p.path}
+                      </td>
+                      <td className="px-3 py-2 text-right text-[12px] text-[#078359] font-semibold">
+                        {p.clicks}
+                      </td>
+                      <td className="px-3 py-2 text-right text-[12px] text-[#354568] truncate max-w-[180px]">
+                        {p.trend}
+                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={3} className="px-3 py-8 text-center text-[12px] text-[#5E6D89]">
-                      No site audit pages crawled yet. Run a scan in Website Workspace.
+                    <td
+                      colSpan={3}
+                      className="px-3 py-8 text-center text-[12px] text-[#5E6D89]"
+                    >
+                      No site audit pages crawled yet. Run a scan in Website
+                      Workspace.
                     </td>
                   </tr>
                 )}

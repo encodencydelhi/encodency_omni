@@ -1,12 +1,15 @@
 "use client";
 
-import { TrendAreaChart, ChartLegend } from "@/components/shared/charts/trend-area-chart";
+import {
+  TrendAreaChart,
+  ChartLegend,
+} from "@/components/shared/charts/trend-area-chart";
 import { DonutChart } from "@/components/shared/charts/donut-chart";
 import type { AnalyticsDashboardData } from "../data/analytics-data";
 
 export function CrmTab({ data }: { data: AnalyticsDashboardData["crm"] }) {
   const pipelineMax = Math.max(...data.pipeline.map((s) => s.count), 1);
-  const totalLeadsCount = data.recentLeads?.length ?? 0;
+  const totalLeadsCount = data.totalLeads ?? data.recentLeads?.length ?? 0;
 
   return (
     <div className="space-y-2">
@@ -20,15 +23,21 @@ export function CrmTab({ data }: { data: AnalyticsDashboardData["crm"] }) {
               const width = Math.round((stage.count / pipelineMax) * 100);
               return (
                 <div key={stage.label} className="flex items-center gap-2">
-                  <span className="w-24 shrink-0 text-[12px] text-[#354568]">{stage.label}</span>
+                  <span className="w-24 shrink-0 text-[12px] text-[#354568]">
+                    {stage.label}
+                  </span>
                   <div className="flex-1 h-6 rounded-sm bg-[#E9EDF3]">
                     <div
                       className="h-full rounded-sm bg-gradient-to-r from-[#EB0711] to-[#F6A1A7]"
                       style={{ width: `${width}%` }}
                     />
                   </div>
-                  <span className="w-16 shrink-0 text-right text-[12px] font-semibold">{stage.count}</span>
-                  <span className="w-16 shrink-0 text-right text-[12px] text-[#354568]">{stage.value}</span>
+                  <span className="w-16 shrink-0 text-right text-[12px] font-semibold">
+                    {stage.count}
+                  </span>
+                  <span className="w-16 shrink-0 text-right text-[12px] text-[#354568]">
+                    {stage.value}
+                  </span>
                 </div>
               );
             })}
@@ -48,10 +57,18 @@ export function CrmTab({ data }: { data: AnalyticsDashboardData["crm"] }) {
             />
             <ul className="flex-1 space-y-1">
               {data.sources.map((src) => (
-                <li key={src.key} className="flex items-center gap-2 rounded-sm px-2 py-1">
-                  <span className="size-2.5 rounded-sm" style={{ backgroundColor: src.color }} />
+                <li
+                  key={src.key}
+                  className="flex items-center gap-2 rounded-sm px-2 py-1"
+                >
+                  <span
+                    className="size-2.5 rounded-sm"
+                    style={{ backgroundColor: src.color }}
+                  />
                   <span className="flex-1 text-[12px]">{src.label}</span>
-                  <span className="text-[12px] font-semibold">{src.value}%</span>
+                  <span className="text-[12px] font-semibold">
+                    {src.value}%
+                  </span>
                 </li>
               ))}
             </ul>
@@ -87,12 +104,20 @@ export function CrmTab({ data }: { data: AnalyticsDashboardData["crm"] }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E8EDF3]">
-                {data.team.map((t) => (
-                  <tr key={t.name}>
-                    <td className="px-3 py-2 text-[12px] font-medium text-[#354568]">{t.name}</td>
-                    <td className="px-3 py-2 text-right text-[12px]">{t.leads}</td>
-                    <td className="px-3 py-2 text-right text-[12px]">{t.conversions}</td>
-                    <td className="px-3 py-2 text-right text-[12px]">{t.responseTime}</td>
+                {data.team.map((t, index) => (
+                  <tr key={t.id ?? `legacy-team-${index}`}>
+                    <td className="px-3 py-2 text-[12px] font-medium text-[#354568]">
+                      {t.name}
+                    </td>
+                    <td className="px-3 py-2 text-right text-[12px]">
+                      {t.leads}
+                    </td>
+                    <td className="px-3 py-2 text-right text-[12px]">
+                      {t.conversions}
+                    </td>
+                    <td className="px-3 py-2 text-right text-[12px]">
+                      {t.responseTime}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -119,28 +144,46 @@ export function CrmTab({ data }: { data: AnalyticsDashboardData["crm"] }) {
             </thead>
             <tbody className="divide-y divide-[#E8EDF3]">
               {data.recentLeads?.length ? (
-                data.recentLeads.map((lead) => (
-                  <tr key={lead.name}>
-                    <td className="px-3 py-2 text-[12px] font-medium text-[#354568]">{lead.name}</td>
-                    <td className="px-3 py-2 text-[12px] text-[#354568]">{lead.source}</td>
-                    <td className="px-3 py-2 text-[12px] text-[#354568]">{lead.project}</td>
+                data.recentLeads.map((lead, index) => (
+                  <tr key={lead.id ?? `legacy-lead-${index}`}>
+                    <td className="px-3 py-2 text-[12px] font-medium text-[#354568]">
+                      {lead.name}
+                    </td>
+                    <td className="px-3 py-2 text-[12px] text-[#354568]">
+                      {lead.source}
+                    </td>
+                    <td className="px-3 py-2 text-[12px] text-[#354568]">
+                      {lead.project}
+                    </td>
                     <td className="px-3 py-2 w-[120px]">
-                      <span className={`inline-block w-[90px] text-center rounded-sm px-1.5 py-0.5 text-[12px] font-semibold ${
-                        lead.stage === "New" ? "bg-[#E8F0FE] text-[#2563EB]"
-                          : lead.stage === "Contacted" ? "bg-[#FEF3CD] text-[#92700C]"
-                          : lead.stage === "Qualified" ? "bg-[#E5F7EF] text-[#078359]"
-                          : "bg-[#F3E8FF] text-[#8B5CF6]"
-                      }`}>
+                      <span
+                        className={`inline-block w-[90px] text-center rounded-sm px-1.5 py-0.5 text-[12px] font-semibold ${
+                          lead.stage === "New"
+                            ? "bg-[#E8F0FE] text-[#2563EB]"
+                            : lead.stage === "Contacted"
+                              ? "bg-[#FEF3CD] text-[#92700C]"
+                              : lead.stage === "Qualified"
+                                ? "bg-[#E5F7EF] text-[#078359]"
+                                : "bg-[#F3E8FF] text-[#8B5CF6]"
+                        }`}
+                      >
                         {lead.stage}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-[12px] text-[#354568]">{lead.assignedTo}</td>
-                    <td className="px-3 py-2 text-[12px] text-[#354568]">{lead.date}</td>
+                    <td className="px-3 py-2 text-[12px] text-[#354568]">
+                      {lead.assignedTo}
+                    </td>
+                    <td className="px-3 py-2 text-[12px] text-[#354568]">
+                      {lead.date}
+                    </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={6} className="px-3 py-10 text-center text-[12px] text-[#5E6D89]">
+                  <td
+                    colSpan={6}
+                    className="px-3 py-10 text-center text-[12px] text-[#5E6D89]"
+                  >
                     No CRM leads recorded yet.
                   </td>
                 </tr>

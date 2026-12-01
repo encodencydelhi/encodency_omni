@@ -1,4 +1,5 @@
 import type { MetricDelta } from "@/types/common";
+import type { ReportingMetadata } from "@/types/domain/reporting";
 import type { ActivityItem } from "@/types/admin";
 import type { MonthlyPoint } from "@/types/domain/dashboard";
 import type { DonutSegment } from "@/components/shared/charts/donut-chart";
@@ -17,6 +18,7 @@ export interface KpiCard {
 }
 
 export interface CampaignPerformanceRow {
+  id?: string;
   name: string;
   status: string;
   channels: string;
@@ -54,6 +56,7 @@ export interface PipelineStageData {
 }
 
 export interface RecentLeadRow {
+  id?: string;
   name: string;
   source: string;
   project: string;
@@ -63,6 +66,7 @@ export interface RecentLeadRow {
 }
 
 export interface TeamPerfRow {
+  id?: string;
   name: string;
   leads: number;
   conversions: number;
@@ -70,6 +74,7 @@ export interface TeamPerfRow {
 }
 
 export interface WorkflowPerfRow {
+  id?: string;
   name: string;
   status: string;
   runs: number;
@@ -99,12 +104,18 @@ export interface ChannelDeepDive {
   topContent: { title: string; metric: string; value: string }[];
 }
 
-export interface AnalyticsDashboardData {
+export interface AnalyticsDashboardData extends ReportingMetadata {
   overview: {
     kpis: KpiCard[];
     trend: TrendSeries[];
     channels: DonutSegment[];
-    topCampaigns: { name: string; leads: number; conversions: number; score: number }[];
+    topCampaigns: {
+      id?: string;
+      name: string;
+      leads: number;
+      conversions: number;
+      score: number | null;
+    }[];
     activity: ActivityItem[];
   };
   channels: {
@@ -126,10 +137,11 @@ export interface AnalyticsDashboardData {
     kpis: KpiCard[];
     keywords: KeywordRow[];
     trend: TrendSeries[];
-    technical: { issues: TechnicalIssue[]; score: number };
+    technical: { issues: TechnicalIssue[]; score: number | null };
     topPages: TopPageRow[];
   };
   crm: {
+    totalLeads?: number;
     pipeline: PipelineStageData[];
     sources: DonutSegment[];
     leadsTrend: TrendSeries[];

@@ -43,6 +43,7 @@ import {
 import { AiCreditPreview } from "./ai-credit-preview";
 import { VoiceBrief } from "./voice-brief";
 import { CreativeVariations } from "./creative-variations";
+import { GrowthNextTools, type NextTool } from "./growth-next-tools";
 
 const TABS = [
   ["today", "Today"],
@@ -55,6 +56,13 @@ const TABS = [
   ["creative", "Creative formats"],
   ["compare", "Compare campaigns"],
   ["agency", "Agency queue"],
+  ["budget", "Client AI budget"],
+  ["widget", "Website enquiries"],
+  ["threads", "Conversations"],
+  ["reuse", "Content reuse"],
+  ["validity", "Fact validity"],
+  ["costs", "Campaign spend"],
+  ["profit", "Profitability"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 type Context = {
@@ -420,6 +428,25 @@ function GrowthWorkspace({
                     />
                   )}
                   {tab === "creative" && <CreativeVariations />}
+                  {(
+                    [
+                      "budget",
+                      "widget",
+                      "threads",
+                      "reuse",
+                      "validity",
+                      "costs",
+                      "profit",
+                    ] as string[]
+                  ).includes(tab) && (
+                    <GrowthNextTools
+                      key={tab}
+                      tool={tab as NextTool}
+                      companyId={companyId}
+                      clientId={clientId}
+                      workspace={workspace}
+                    />
+                  )}
                   {tab === "compare" && (
                     <CampaignComparison
                       api={api}

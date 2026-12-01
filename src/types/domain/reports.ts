@@ -1,9 +1,30 @@
 import type { MetricDelta } from "@/types/common";
+import type { ReportingMetadata } from "./reporting";
 
-export type ReportChannel = "meta" | "linkedin" | "youtube" | "whatsapp" | "x" | "google_business" | "website";
-export type ReportSection = "executive_summary" | "seo" | "meta" | "linkedin" | "google_business" | "youtube" | "whatsapp" | "website" | "leads" | "campaigns" | "x";
+export type ReportChannel =
+  | "meta"
+  | "linkedin"
+  | "youtube"
+  | "whatsapp"
+  | "x"
+  | "google_business"
+  | "website"
+  | "other";
+export type ReportSection =
+  | "executive_summary"
+  | "seo"
+  | "meta"
+  | "linkedin"
+  | "google_business"
+  | "youtube"
+  | "whatsapp"
+  | "website"
+  | "leads"
+  | "campaigns"
+  | "x";
 export type ReportFormat = "pdf" | "csv" | "excel";
-export type ReportFrequency = "daily" | "weekly" | "biweekly" | "monthly" | "quarterly";
+export type ReportFrequency =
+  "daily" | "weekly" | "biweekly" | "monthly" | "quarterly";
 export type ReportStatus = "sent" | "failed" | "pending";
 export type ReportScheduleStatus = "active" | "paused";
 
@@ -17,21 +38,22 @@ export interface ReportKpi {
 export interface ChannelPerformance {
   channel: ReportChannel;
   channelLabel: string;
-  reach: number;
-  impressions: number;
-  engagement: number;
-  engagementRate: number;
-  clicks: number;
+  reach: number | null;
+  impressions: number | null;
+  engagement: number | null;
+  engagementRate: number | null;
+  clicks: number | null;
   leads: number;
-  spend: number;
-  roi: number;
-  trend: number;
+  published?: number;
+  spend: number | null;
+  roi: number | null;
+  trend: number | null;
 }
 
 export interface PerformancePoint {
   date: string;
-  reach: number;
-  engagement: number;
+  reach: number | null;
+  engagement: number | null;
   leads: number;
   conversions: number;
 }
@@ -41,10 +63,10 @@ export interface TopContent {
   title: string;
   channel: ReportChannel;
   channelLabel: string;
-  impressions: number;
-  engagement: number;
-  clicks: number;
-  postedAt: string;
+  impressions: number | null;
+  engagement: number | null;
+  clicks: number | null;
+  postedAt: string | null;
 }
 
 export interface CampaignReportRow {
@@ -52,15 +74,17 @@ export interface CampaignReportRow {
   name: string;
   channel: ReportChannel;
   channelLabel: string;
-  status: "active" | "paused" | "completed";
-  budget: number;
-  spend: number;
-  impressions: number;
-  clicks: number;
+  status: string;
+  budgetCurrency?: string | null;
+  currency?: string | null;
+  budget: number | null;
+  spend: number | null;
+  impressions: number | null;
+  clicks: number | null;
   leads: number;
   conversions: number;
-  cpl: number;
-  roas: number;
+  cpl: number | null;
+  roas: number | null;
 }
 
 export interface LeadSourceBreakdown {
@@ -78,11 +102,12 @@ export interface PipelineStage {
 }
 
 export interface RevenueAttribution {
+  currency?: string;
   channel: ReportChannel;
   channelLabel: string;
   revenue: number;
-  spend: number;
-  roi: number;
+  spend: number | null;
+  roi: number | null;
 }
 
 export interface ReportHistoryRow {
@@ -123,7 +148,7 @@ export interface ReportTemplate {
   format: ReportFormat;
 }
 
-export interface ReportsDashboard {
+export interface ReportsDashboard extends ReportingMetadata {
   kpis: ReportKpi[];
   channelPerformance: ChannelPerformance[];
   performanceTrend: PerformancePoint[];

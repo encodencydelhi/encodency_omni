@@ -1,4 +1,5 @@
 "use client";
+import { ConnectionImpact } from "./connection-impact";
 import { confirmAction } from "@/lib/ui-dialog-store";
 
 import Link from "next/link";
@@ -780,6 +781,7 @@ function ImpactAvailabilityPage({ snapshot }: { snapshot: SystemHealthSnapshotV2
   const points = snapshot.availability.filter((point) => serviceId === "all" || point.serviceId === serviceId);
   return (
     <div className="space-y-1">
+      <ConnectionImpact />
       <Card><CardTitle title="Impact & Availability" subtitle="Availability reporting separates observed, degraded, unavailable and unknown intervals." action={<select value={serviceId} onChange={(event) => setServiceId(event.target.value)} className="rounded-md border border-slate-200 px-2 py-2 text-xs"><option value="all">All services</option>{snapshot.services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}</select>} /><div className="p-4"><AvailabilityPanel snapshot={{ ...snapshot, availability: points }} /></div></Card>
       <Card><CardTitle title="Company Impact Table" action={<button type="button" onClick={() => downloadFile("system-health-impact.csv", toCsv(snapshot.impacts.map((impact) => ({ confidence: impact.confidence, area: impact.area, company: impact.companyName, client: impact.clientName, workflow: impact.workflow, evidence: impact.evidence, incidentId: impact.incidentId }))), "text/csv")} className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-3 py-2 text-xs font-semibold"><Download className="size-4" />Export</button>} /><ImpactTable snapshot={snapshot} impacts={snapshot.impacts} /></Card>
     </div>
