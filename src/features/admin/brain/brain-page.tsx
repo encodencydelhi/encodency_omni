@@ -1,212 +1,154 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Brain, Loader2, Plus, Save, Sparkles, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Brain, Building2, CheckCircle2, CircleHelp, Clock3, Globe2, ListChecks, RefreshCw, Save, ShieldCheck, Sparkles, Tag } from "lucide-react";
 import { toast } from "sonner";
+import { Badge, Button, Card, ConfirmDialog, EmptyState, Notice, Skeleton, x } from "@/features/admin/x/components/ui";
 import { useTenancyContext } from "@/lib/api/tenancy-context";
+import { cn } from "@/lib/utils/cn";
 import { ApiError } from "@/types/api";
-import { BRAIN_LIMITS, brainApi, type BrainProfile, type BrainResponse } from "./brain-api";
+import { brainApi, type BrainProfile, type BrainResponse } from "./brain-api";
+import { BusinessFields, FaqFields, GuidelinesFields, ServicesFields } from "./brain-form";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { AiCreditPreview } from '@/features/admin/growth/ai-credit-preview';
+import { VoiceBrief } from '@/features/admin/growth/voice-brief';
+import { growthApi,record,type Quote } from '@/features/admin/growth/growth-api';
 
-const input = "h-9 w-full rounded-lg border border-[#E2E8F0] px-3 text-[12px] focus:border-[#2563EB] focus:outline-none focus:ring-1 focus:ring-[#2563EB]/20";
-const area = "w-full resize-y rounded-lg border border-[#E2E8F0] px-3 py-2 text-[12px] focus:border-[#2563EB] focus:outline-none";
-const card = "rounded-xl border border-[#E2E8F0] bg-white p-4";
-const errorText = (cause: unknown, fallback: string) => (ApiError.isApiError(cause) ? cause.message : cause instanceof Error ? cause.message : fallback);
+const TABS = [
+  { id: "business", label: "Business details", icon: Building2 },
+  { id: "services", label: "Services & prices", icon: Tag },
+  { id: "guidelines", label: "AI guidelines", icon: ListChecks },
+  { id: "faqs", label: "FAQs", icon: CircleHelp },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+const errorText = (cause: unknown, fallback: string) => cause instanceof Error ? cause.message : fallback;
 
-function Field({ title, hint, count, max, children }: { title: string; hint?: string; count?: number; max?: number; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1 flex items-center justify-between text-[11.5px] font-semibold text-[#334155]">
-        {title}
-        {max !== undefined && count !== undefined && <span className={`font-normal ${count > max ? "text-rose-600" : "text-[#94A3B8]"}`}>{count}/{max}</span>}
-      </span>
-      {children}
-      {hint && <span className="mt-1 block text-[10.5px] leading-4 text-[#94A3B8]">{hint}</span>}
-    </label>
-  );
-}
-
-function Lines({ title, hint, value, onChange, placeholder }: { title: string; hint: string; value: string[]; onChange: (next: string[]) => void; placeholder: string }) {
-  return (
-    <div>
-      <p className="mb-1 text-[11.5px] font-semibold text-[#334155]">{title} <span className="font-normal text-[#94A3B8]">({value.length}/{BRAIN_LIMITS.rules})</span></p>
-      <div className="space-y-1.5">
-        {value.map((line, i) => (
-          <div key={i} className="flex gap-1.5">
-            <input className={input} value={line} maxLength={BRAIN_LIMITS.rule} placeholder={placeholder} onChange={(e) => onChange(value.map((v, j) => (j === i ? e.target.value : v)))} />
-            <button type="button" aria-label="Remove" onClick={() => onChange(value.filter((_, j) => j !== i))} className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#E2E8F0] text-[#94A3B8] hover:text-rose-600"><Trash2 className="size-3.5" /></button>
-          </div>
-        ))}
-        {value.length < BRAIN_LIMITS.rules && <button type="button" onClick={() => onChange([...value, ""])} className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#2563EB]"><Plus className="size-3.5" /> Add line</button>}
-      </div>
-      <p className="mt-1 text-[10.5px] text-[#94A3B8]">{hint}</p>
-    </div>
-  );
-}
-
-/**
- * Client Brain: the selected client's verified facts. Every AI feature (comment and review replies, posts, mentions,
- * WhatsApp, automation AI) reads them, so answers use real services, prices and tone and never invent them.
- */
 export function BrainPage() {
   const { companyId, clientId } = useTenancyContext();
+  return <BrainWorkspace key={`${companyId}:${clientId}`} companyId={companyId} clientId={clientId} />;
+}
+
+/** Each client has an isolated editor, using the shared admin workspace components. */
+function BrainWorkspace({ companyId, clientId }: { companyId: string; clientId: string }) {
   const [data, setData] = useState<BrainResponse | null>(null);
   const [profile, setProfile] = useState<BrainProfile | null>(null);
+  const [tab, setTab] = useState<Tab>("business");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"save" | "draft" | null>(null);
   const [draftNote, setDraftNote] = useState<string | null>(null);
+  const [operationError, setOperationError] = useState<{ title: string; message: string; billing: boolean } | null>(null);
+  const [confirm, setConfirm] = useState<"draft" | "discard" | null>(null);
+  const [reload, setReload] = useState(0);
+  const [quoteOpen,setQuoteOpen]=useState(false);
+  const [mode,setMode]=useState<'full'|'compact'>('compact');
+  const lifecycle = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (!companyId || !clientId) return;
     const controller = new AbortController();
-    setData(null);
-    setProfile(null);
+    lifecycle.current = controller;
     brainApi.get(companyId, clientId, controller.signal)
-      .then((next) => { setData(next); setProfile(next.profile); setError(null); })
+      .then(async next => {
+        if(controller.signal.aborted)return;
+        setData(next);setProfile(next.profile);setError(null);
+        const proposed=new URLSearchParams(window.location.search).get('draft');
+        if(proposed&&/^[a-f0-9-]{36}$/i.test(proposed)){
+          try{const artifact=await growthApi(companyId,clientId).artifact(proposed,controller.signal);if(controller.signal.aborted)return;if(artifact.kind!=='BRAIN_DRAFT'||!record(artifact.payload).profile)throw new Error('This result is not a Brain draft.');setProfile(record(artifact.payload).profile as BrainProfile);setDraftNote('Imported from a source document. Review all facts before saving; this replaces the saved Brain only when you press Save.');}
+          catch(cause){if(!controller.signal.aborted)setOperationError({title:'Could not open the document draft',message:errorText(cause,'Please return to Documents and try again.'),billing:false});}
+        }
+      })
       .catch((cause: unknown) => { if (!controller.signal.aborted) setError(errorText(cause, "Could not load the Brain.")); });
     return () => controller.abort();
-  }, [companyId, clientId]);
+  }, [companyId, clientId, reload]);
 
-  const dirty = useMemo(() => Boolean(data && profile && JSON.stringify(profile) !== JSON.stringify(data.profile)), [data, profile]);
-  if (!companyId || !clientId) return <p className="p-6 text-[12.5px] text-[#64748B]">Select a client first.</p>;
-  if (error) return <p className="p-6 text-[12.5px] text-rose-600">{error}</p>;
-  if (!data || !profile) return <p className="flex items-center gap-2 p-6 text-[12.5px] text-[#64748B]"><Loader2 className="size-4 animate-spin" /> Loading the Brain…</p>;
-
-  const set = <K extends keyof BrainProfile>(key: K, value: BrainProfile[K]) => setProfile((prev) => (prev ? { ...prev, [key]: value } : prev));
-  const setContact = (key: keyof BrainProfile["contact"], value: string) => setProfile((prev) => (prev ? { ...prev, contact: { ...prev.contact, [key]: value } } : prev));
-
+  const dirty = Boolean(data && profile && JSON.stringify(profile) !== JSON.stringify(data.profile));
   const save = async () => {
-    setBusy("save");
+    if (!profile || !data?.ready || busy || !dirty) return;
+    const controller = lifecycle.current;
+    setBusy("save"); setOperationError(null);
     try {
       const next = await brainApi.save(companyId, clientId, profile);
-      setData(next);
-      setProfile(next.profile);
-      setDraftNote(null);
-      toast.success("Brain saved. Every AI feature for this client now uses it.");
+      if (controller?.signal.aborted) return;
+      setData(next); setProfile(next.profile); setDraftNote(null);
+      toast.success("Brain saved. AI features for this client now use these facts.");
     } catch (cause) {
-      toast.error("Could not save", { description: errorText(cause, "Try again.") });
-    } finally {
-      setBusy(null);
-    }
+      if (controller?.signal.aborted) return;
+      setOperationError({ title: "Could not save the Brain", message: errorText(cause, "Please try again."), billing: false });
+    } finally { if (!controller?.signal.aborted) setBusy(null); }
   };
-  const draft = async () => {
-    if (dirty && !window.confirm("Replace what you typed with the AI draft?")) return;
-    setBusy("draft");
+  const draft = async (quote:Quote) => {
+    if (busy) return;
+    const controller = lifecycle.current;
+    setConfirm(null); setBusy("draft"); setOperationError(null);
     try {
-      const next = await brainApi.draft(companyId, clientId);
-      setProfile(next.profile);
-      setDraftNote(next.websiteRead ? "Draft made from the client's website. Check every fact, fix what is wrong, then press Save." : `${next.websiteNote ?? "The website could not be read."} The draft uses the client's details only. Check it, then Save.`);
+      const next = await brainApi.draft(companyId, clientId,{mode,quoteHash:quote.quoteHash});
+      if (controller?.signal.aborted) return;
+      setProfile(next.profile); setTab("business");
+      setQuoteOpen(false);
+      setDraftNote(next.websiteRead ? "Made from your client's website. Review the facts across all four sections, then save the Brain." : `${next.websiteNote ?? "The website could not be read."} This draft uses the client's saved details. Review it before saving.`);
     } catch (cause) {
-      toast.error("AI draft failed", { description: errorText(cause, "Try again.") });
-    } finally {
-      setBusy(null);
-    }
+      if (controller?.signal.aborted) return;
+      setOperationError({ title: "Could not create an AI draft", message: errorText(cause, "Please try again."), billing: ApiError.isApiError(cause) && cause.status === 402 });
+      throw cause;
+    } finally { if (!controller?.signal.aborted) setBusy(null); }
   };
+  const counts: Partial<Record<Tab, number>> = profile ? { services: profile.services.length, guidelines: profile.doSay.length + profile.dontSay.length, faqs: profile.faqs.length } : {};
+  const savedAt = data?.updatedAt ? new Date(data.updatedAt).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : null;
 
-  return (
-    <div className="mx-auto max-w-[1100px] space-y-4 p-1">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <span className="grid size-10 place-items-center rounded-xl bg-violet-50 text-violet-600"><Brain className="size-5" /></span>
-          <div>
-            <h1 className="text-[18px] font-semibold text-[#0F172A]">AI Brain · {data.client.name}</h1>
-            <p className="text-[12px] text-[#64748B]">The facts every AI feature uses for this client: replies to comments, reviews and mentions, posts, WhatsApp and automations. AI never invents what is not written here.</p>
-            {data.updatedAt && <p className="mt-0.5 text-[11px] text-[#94A3B8]">Last saved {new Date(data.updatedAt).toLocaleString("en-IN")}</p>}
-          </div>
+  return <div className="-mx-4 -my-5 min-h-[calc(100dvh-140px)] bg-[#F6F8FB] px-4 py-4 sm:-mx-5 sm:px-5 xl:-mx-6 xl:px-6" data-testid="brain-workspace">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-3">
+      <header className="mb-1 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid size-11 shrink-0 place-items-center rounded-[10px] bg-[#0F1B3D] text-white shadow-[0_2px_8px_rgba(15,27,61,0.2)]"><Brain className="size-5" /></span>
+          <div className="min-w-0"><h1 className="text-[20px] font-semibold leading-6 tracking-[-0.015em] text-[#0F1B3D]">AI Brain</h1><p className="mt-0.5 text-[12.5px] leading-5 text-[#6B7890]">Manage the business facts and guidelines your AI uses for this client.</p></div>
         </div>
-        <div className="flex gap-2">
-          <button type="button" onClick={() => void draft()} disabled={busy !== null} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-3 text-[12px] font-semibold text-violet-700 hover:bg-violet-100 disabled:opacity-60">
-            {busy === "draft" ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />} Fill with AI from website
-          </button>
-          <button type="button" onClick={() => void save()} disabled={busy !== null || !dirty || !data.ready} title={!data.ready ? "The server's database update for the Brain is pending" : undefined} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2563EB] px-4 text-[12px] font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-50">
-            {busy === "save" ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />} Save
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" href="/admin/growth">Documents & growth tools</Button>
+          <Button icon={Sparkles} loading={busy === "draft"} disabled={!data || busy !== null || !data.ready} onClick={() => dirty ? setConfirm("draft") : setQuoteOpen(true)}>{busy === "draft" ? "Reading website…" : "Fill with AI from website"}</Button>
+          <Button variant="primary" icon={Save} loading={busy === "save"} disabled={!data?.ready || !dirty || busy !== null} onClick={() => void save()}>{busy === "save" ? "Saving…" : "Save changes"}</Button>
         </div>
       </header>
 
-      {!data.ready && <p className="rounded-lg bg-amber-50 px-3 py-2 text-[12px] text-amber-800">The Brain cannot be saved yet: the server&apos;s database update (migration <b>20261130120000_client_brain</b>) has not been applied. AI features keep working without it.</p>}
-      {draftNote && <p className="rounded-lg bg-violet-50 px-3 py-2 text-[12px] text-violet-800">{draftNote}</p>}
-      {data.empty && !draftNote && <p className="rounded-lg bg-[#EFF6FF] px-3 py-2 text-[12px] text-[#1E40AF]">This client has no Brain yet. Press &quot;Fill with AI from website&quot; for a first draft, or type the facts yourself.</p>}
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className={card}>
-          <h2 className="mb-3 text-[13px] font-semibold text-[#0F172A]">About the business</h2>
-          <div className="space-y-3">
-            <Field title="About" count={profile.about.length} max={BRAIN_LIMITS.about} hint="What the business does, for whom, and what makes it different."><textarea rows={5} className={area} value={profile.about} onChange={(e) => set("about", e.target.value)} /></Field>
-            <Field title="Who the customers are" count={profile.audience.length} max={BRAIN_LIMITS.audience}><input className={input} value={profile.audience} onChange={(e) => set("audience", e.target.value)} placeholder="e.g. Families in Delhi NCR and NRIs abroad" /></Field>
-            <Field title="Opening hours" count={profile.hours.length} max={BRAIN_LIMITS.hours}><input className={input} value={profile.hours} onChange={(e) => set("hours", e.target.value)} placeholder="e.g. 24x7 helpline; office Mon-Sat 10am-7pm" /></Field>
-            <Field title="Areas served" count={profile.serviceAreas.length} max={BRAIN_LIMITS.serviceAreas}><input className={input} value={profile.serviceAreas} onChange={(e) => set("serviceAreas", e.target.value)} placeholder="e.g. Ghaziabad, Noida, Delhi; UK repatriation" /></Field>
-            <Field title="Current offers" count={profile.offers.length} max={BRAIN_LIMITS.offers} hint="Only offers that are really running now. Leave empty when there are none."><textarea rows={2} className={area} value={profile.offers} onChange={(e) => set("offers", e.target.value)} /></Field>
-          </div>
-        </section>
-
-        <section className={card}>
-          <h2 className="mb-3 text-[13px] font-semibold text-[#0F172A]">Contact (shared only when someone asks)</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field title="Phone"><input className={input} value={profile.contact.phone} maxLength={30} onChange={(e) => setContact("phone", e.target.value)} /></Field>
-            <Field title="WhatsApp"><input className={input} value={profile.contact.whatsapp} maxLength={30} onChange={(e) => setContact("whatsapp", e.target.value)} /></Field>
-            <Field title="Email"><input className={input} value={profile.contact.email} maxLength={120} onChange={(e) => setContact("email", e.target.value)} /></Field>
-            <Field title="Website"><input className={input} value={profile.contact.website} maxLength={300} onChange={(e) => setContact("website", e.target.value)} placeholder="https://" /></Field>
-            <div className="sm:col-span-2"><Field title="Address"><input className={input} value={profile.contact.address} maxLength={300} onChange={(e) => setContact("address", e.target.value)} /></Field></div>
-          </div>
-          <h2 className="mb-3 mt-5 text-[13px] font-semibold text-[#0F172A]">Voice</h2>
-          <div className="space-y-3">
-            <Field title="Tone" count={profile.tone.length} max={BRAIN_LIMITS.tone}><input className={input} value={profile.tone} onChange={(e) => set("tone", e.target.value)} placeholder="e.g. Warm, respectful, calm; simple words" /></Field>
-            <div>
-              <p className="mb-1 text-[11.5px] font-semibold text-[#334155]">Languages customers use</p>
-              <div className="flex gap-3">{["English", "Hindi", "Hinglish"].map((lang) => <label key={lang} className="flex items-center gap-1.5 text-[12px] text-[#334155]"><input type="checkbox" checked={profile.languages.includes(lang)} onChange={(e) => set("languages", e.target.checked ? [...profile.languages, lang] : profile.languages.filter((l) => l !== lang))} />{lang}</label>)}</div>
+      {!companyId || !clientId ? <Card><EmptyState icon={Building2} title="Select a client" description="Choose a client from the workspace switcher to manage their business facts and AI guidelines." /></Card>
+        : error ? <Notice tone="red" title="Couldn't load the Brain" actions={<Button size="sm" icon={RefreshCw} onClick={() => { setError(null); setReload(value => value + 1); }}>Try again</Button>}>{error}</Notice>
+        : !data || !profile ? <div className="space-y-3" role="status" aria-label="Loading AI Brain"><Skeleton className="h-16 w-full" /><Skeleton className="h-12 w-full" /><div className="grid gap-3 lg:grid-cols-2"><Skeleton className="h-96 w-full" /><Skeleton className="h-96 w-full" /></div></div>
+        : <>
+          <Card className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div className="flex min-w-0 items-center gap-2.5"><span className="grid size-9 shrink-0 place-items-center rounded-[8px] border border-[#E4E9F0] bg-[#F8FAFC] text-[#3C4A66]"><Building2 className="size-4" /></span><div className="min-w-0"><p className="text-[11px] text-[#6B7890]">Selected client</p><p className="break-words text-[13px] font-semibold text-[#0F1B3D]">{data.client.name}</p></div></div>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-[11.5px] text-[#6B7890]">
+              {data.client.website && <span className="flex min-w-0 items-center gap-1.5"><Globe2 className="size-3.5 shrink-0" /><span className="max-w-[220px] truncate" title={data.client.website}>{data.client.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}</span></span>}
+              {savedAt && <span className="flex items-center gap-1.5"><Clock3 className="size-3.5" />Last saved {savedAt}</span>}
+              <Badge tone={dirty ? "amber" : data.empty ? "neutral" : "green"} icon={dirty || data.empty ? undefined : CheckCircle2}>{dirty ? "Unsaved changes" : data.empty ? "Not set up yet" : "Saved"}</Badge>
             </div>
+          </Card>
+          {!data.ready && <Notice tone="amber" title="Saving is temporarily unavailable">Ask your administrator to finish the server update for AI Brain. You can review your existing facts here.</Notice>}
+          {operationError && <Notice tone="red" title={operationError.title} actions={operationError.billing ? <Button size="sm" href="/admin/billing#ai-credits">View AI credits</Button> : undefined}>{operationError.message}</Notice>}
+          {draftNote && <Notice tone="blue" title="AI draft ready for review" icon={Sparkles}>{draftNote}</Notice>}
+          {data.empty && !draftNote && !dirty && <Notice tone="blue" title="Give AI the right facts about your business">Fill the Brain from your website, or add your details below. Review everything before saving.</Notice>}
+
+          <div className={cn(x.card, "overflow-hidden")}><div className="flex overflow-x-auto px-2 custom-scrollbar" role="tablist" aria-label="AI Brain sections">
+            {TABS.map(item => { const Icon = item.icon; const active = tab === item.id; return <button key={item.id} type="button" role="tab" id={`brain-tab-${item.id}`} aria-controls={`brain-panel-${item.id}`} aria-selected={active} tabIndex={active ? 0 : -1} onClick={() => setTab(item.id)} onKeyDown={event => {
+              const index = TABS.findIndex(value => value.id === item.id);
+              const next = event.key === "ArrowRight" ? (index + 1) % TABS.length : event.key === "ArrowLeft" ? (index + TABS.length - 1) % TABS.length : event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : null;
+              const nextTab = next !== null ? TABS[next] : undefined;
+              if (nextTab) { event.preventDefault(); setTab(nextTab.id); document.getElementById(`brain-tab-${nextTab.id}`)?.focus(); }
+            }} className={cn("relative flex h-12 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-[12.5px] font-semibold transition-colors", x.focus, active ? "border-[#2563EB] text-[#2563EB]" : "border-transparent text-[#6B7890] hover:bg-[#F8FAFC] hover:text-[#24324F]")}><Icon className="size-4" />{item.label}{counts[item.id] !== undefined && <span className={cn("rounded-sm px-1.5 py-0.5 text-[10.5px] tabular-nums", active ? "bg-[#EFF4FF] text-[#1D4ED8]" : "bg-[#F1F4F8] text-[#6B7890]")}>{counts[item.id]}</span>}</button>; })}
+          </div></div>
+          {TABS.map(item => <div key={item.id} role="tabpanel" id={`brain-panel-${item.id}`} aria-labelledby={`brain-tab-${item.id}`} hidden={tab !== item.id} tabIndex={0} className="min-w-0 focus-visible:outline-none">
+            <fieldset disabled={busy !== null} className="min-w-0" aria-label={item.label}>
+              {item.id === "business" && <><Card className="mb-3 space-y-2 p-3"><p className="text-xs font-medium">Dictate business details</p><VoiceBrief disabled={busy!==null} onTranscript={text=>setProfile(current=>current?{...current,about:`${current.about}${current.about?'\n':''}${text}`.slice(0,1500)}:current)}/></Card><BusinessFields profile={profile} onChange={setProfile} /></>}
+              {item.id === "services" && <ServicesFields profile={profile} onChange={setProfile} />}
+              {item.id === "guidelines" && <GuidelinesFields profile={profile} onChange={setProfile} />}
+              {item.id === "faqs" && <FaqFields profile={profile} onChange={setProfile} />}
+            </fieldset>
+          </div>)}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E4E9F0] bg-white px-4 py-3">
+            <p className="flex max-w-[640px] items-start gap-2 text-[12px] leading-5 text-[#6B7890]"><ShieldCheck className="mt-0.5 size-4 shrink-0" />Saved facts guide replies, posts, WhatsApp and automations for this client. AI drafts stay here until you save.</p>
+            {dirty && <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy !== null} onClick={() => setConfirm("discard")}>Discard changes</Button><Button size="sm" variant="primary" icon={Save} loading={busy === "save"} disabled={busy !== null || !data.ready} onClick={() => void save()}>Save Brain</Button></div>}
           </div>
-        </section>
-      </div>
-
-      <section className={card}>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-[13px] font-semibold text-[#0F172A]">Services and prices <span className="font-normal text-[#94A3B8]">({profile.services.length}/{BRAIN_LIMITS.services})</span></h2>
-          {profile.services.length < BRAIN_LIMITS.services && <button type="button" onClick={() => set("services", [...profile.services, { name: "", description: "", price: "" }])} className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#2563EB]"><Plus className="size-3.5" /> Add service</button>}
-        </div>
-        {profile.services.length === 0 && <p className="text-[12px] text-[#94A3B8]">No services yet.</p>}
-        <div className="space-y-2">
-          {profile.services.map((service, i) => {
-            const update = (patch: Partial<typeof service>) => set("services", profile.services.map((s, j) => (j === i ? { ...s, ...patch } : s)));
-            return (
-              <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1.6fr_160px_auto]">
-                <input className={input} placeholder="Service name" maxLength={BRAIN_LIMITS.serviceName} value={service.name} onChange={(e) => update({ name: e.target.value })} />
-                <input className={input} placeholder="Short description" maxLength={BRAIN_LIMITS.serviceDescription} value={service.description} onChange={(e) => update({ description: e.target.value })} />
-                <input className={input} placeholder="Price, e.g. ₹2,500 onwards" maxLength={BRAIN_LIMITS.servicePrice} value={service.price} onChange={(e) => update({ price: e.target.value })} />
-                <button type="button" aria-label="Remove service" onClick={() => set("services", profile.services.filter((_, j) => j !== i))} className="grid size-9 place-items-center rounded-lg border border-[#E2E8F0] text-[#94A3B8] hover:text-rose-600"><Trash2 className="size-3.5" /></button>
-              </div>
-            );
-          })}
-        </div>
-        <p className="mt-2 text-[10.5px] text-[#94A3B8]">AI quotes a price only when it is written here. Leave the price empty if it varies.</p>
-      </section>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className={card}><Lines title="Always say / do" hint="e.g. Offer the 24x7 helpline for urgent help. Sign off as Team Moksha Voyage." placeholder="One rule per line" value={profile.doSay} onChange={(v) => set("doSay", v)} /></section>
-        <section className={card}><Lines title="Never say / do" hint="e.g. No jokes or emojis in condolence replies. Never promise same-day service abroad." placeholder="One rule per line" value={profile.dontSay} onChange={(v) => set("dontSay", v)} /></section>
-      </div>
-
-      <section className={card}>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-[13px] font-semibold text-[#0F172A]">Questions customers ask <span className="font-normal text-[#94A3B8]">({profile.faqs.length}/{BRAIN_LIMITS.faqs})</span></h2>
-          {profile.faqs.length < BRAIN_LIMITS.faqs && <button type="button" onClick={() => set("faqs", [...profile.faqs, { q: "", a: "" }])} className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#2563EB]"><Plus className="size-3.5" /> Add question</button>}
-        </div>
-        {profile.faqs.length === 0 && <p className="text-[12px] text-[#94A3B8]">No questions yet. AI answers these the same way every time.</p>}
-        <div className="space-y-2">
-          {profile.faqs.map((faq, i) => {
-            const update = (patch: Partial<typeof faq>) => set("faqs", profile.faqs.map((f, j) => (j === i ? { ...f, ...patch } : f)));
-            return (
-              <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1.6fr_auto]">
-                <input className={input} placeholder="Question" maxLength={BRAIN_LIMITS.faqQ} value={faq.q} onChange={(e) => update({ q: e.target.value })} />
-                <textarea rows={2} className={area} placeholder="Answer" maxLength={BRAIN_LIMITS.faqA} value={faq.a} onChange={(e) => update({ a: e.target.value })} />
-                <button type="button" aria-label="Remove question" onClick={() => set("faqs", profile.faqs.filter((_, j) => j !== i))} className="grid size-9 place-items-center rounded-lg border border-[#E2E8F0] text-[#94A3B8] hover:text-rose-600"><Trash2 className="size-3.5" /></button>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {dirty && <div className="sticky bottom-3 flex items-center justify-end gap-2 rounded-xl border border-[#E2E8F0] bg-white/95 p-2 shadow-sm"><span className="text-[12px] text-[#64748B]">Unsaved changes</span><button type="button" onClick={() => void save()} disabled={busy !== null || !data.ready} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 text-[12px] font-semibold text-white disabled:opacity-50">{busy === "save" ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />} Save</button></div>}
+          <ConfirmDialog open={confirm !== null} onOpenChange={open => { if (!open) setConfirm(null); }} title={confirm === "draft" ? "Replace unsaved changes with an AI draft?" : "Discard unsaved changes?"} description={confirm === "draft" ? "The new website draft will replace your current edits across all sections. Your saved Brain stays as it is until you save again." : "Your edits across all sections will be replaced with the last saved Brain."} confirmLabel={confirm === "draft" ? "Preview draft credits" : "Discard changes"} destructive={confirm === "discard"} onConfirm={() => { if (confirm === "draft") {setConfirm(null);setQuoteOpen(true);return;} setProfile(data.profile); setDraftNote(null); setOperationError(null); setConfirm(null); }} />
+          <Dialog open={quoteOpen} onOpenChange={open=>{if(!busy)setQuoteOpen(open);}}><DialogContent className="sm:max-w-xl"><DialogHeader><DialogTitle>Website draft · AI credit preview</DialogTitle><DialogDescription>Choose a draft size and check available credits before generating. Review the result before saving.</DialogDescription></DialogHeader><fieldset disabled={busy!==null} className="flex flex-wrap gap-4 text-sm"><legend className="mb-2 text-xs font-medium">Draft size</legend><label className="flex items-center gap-2"><input type="radio" name="brain-mode" checked={mode==='compact'} onChange={()=>setMode('compact')}/>Compact · concise facts</label><label className="flex items-center gap-2"><input type="radio" name="brain-mode" checked={mode==='full'} onChange={()=>setMode('full')}/>Full</label></fieldset><AiCreditPreview identity={`${companyId}:${clientId}:${mode}`} estimate={()=>brainApi.estimate(companyId,clientId,mode)} onGenerate={draft} disabled={busy!==null}/></DialogContent></Dialog>
+        </>}
     </div>
-  );
+  </div>;
 }

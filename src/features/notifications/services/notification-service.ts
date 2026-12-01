@@ -53,6 +53,7 @@ function toAdminNotification(item: BackendNotificationItem): AdminNotification {
       : "info";
 
   let href: string | null = supportHref(item);
+  if(item.type==='growth.hot_lead')href='/admin/growth?tool=inbox';
   // A published post opens the live post on the channel (LinkedIn/Facebook link sent by the backend).
   if (!href && item.type === "publishing.succeeded" && typeof item.data?.link === "string" && /^https:\/\//.test(item.data.link)) href = item.data.link;
   if (!href) {
@@ -81,6 +82,7 @@ function toAdminNotification(item: BackendNotificationItem): AdminNotification {
     isRead: Boolean(item.readAt),
     href,
     source: item.companyId ?? "system",
+    ...(item.type==='growth.hot_lead'?{clientId:item.clientId}:{}),
     createdAt: item.createdAt,
   };
 }

@@ -44,6 +44,8 @@ export interface SuperAdminSearchResponse {
   scope: SuperAdminSearchKind[] | null;
   text: string;
   more: SuperAdminSearchMore[];
+  partial?: boolean;
+  unavailable?: string[];
 }
 
 export const superAdminSearchApi = {
@@ -53,9 +55,14 @@ export const superAdminSearchApi = {
       path: "/super-admin/search",
       query: { q, limit },
       signal,
+      cache: "no-store",
     });
   },
-  recordClick(query: string, result: SuperAdminSearchResult, source = "global") {
+  recordClick(
+    query: string,
+    result: SuperAdminSearchResult,
+    source = "global",
+  ) {
     return apiClient.request<void>({
       method: "POST",
       path: "/super-admin/search/click",

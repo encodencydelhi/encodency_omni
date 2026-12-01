@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { TaskPriority, TaskType } from "../types";
+import {VoiceBrief} from '@/features/admin/growth/voice-brief';
 
 export interface TaskDialogValues {
   title: string;
@@ -54,6 +55,7 @@ export function CrmTaskDialog({ open, onClose, linkedTo, defaultTitle, isSaving 
           <DialogDescription>Create a task linked to {linkedTo}.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
+          <VoiceBrief disabled={isSaving} onTranscript={text=>setDescription(current=>`${current}${current?'\n':''}${text}`)}/>
           <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Task title *" />
           <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Details (optional)" rows={3} className="resize-none" />
           <div className="grid grid-cols-2 gap-3">

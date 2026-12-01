@@ -4,6 +4,13 @@ import { notificationService } from "../services/notification-service";
 import { apiClient } from "@/lib/api/client";
 
 describe("Notifications System & Menu Contracts", () => {
+  it('opens hot-lead alerts in the originating client inbox',async()=>{
+    const original=apiClient.request;
+    try{
+      apiClient.request=async()=>({items:[{id:'hot',type:'growth.hot_lead',title:'Enquiry',message:'Review original',data:{clientId:'client-origin',href:'/admin/growth'},readAt:null,createdAt:'2026-11-30T09:00:00Z',companyId:'company-origin',clientId:'client-origin'}],total:1,unreadCount:1,page:1,limit:10}) as never;
+      const result=await notificationService.list();assert.equal(result.data[0]?.href,'/admin/growth?tool=inbox');assert.equal(result.data[0]?.source,'company-origin');assert.equal(result.data[0]?.clientId,'client-origin');
+    }finally{apiClient.request=original;}
+  });
   it("formats unread notifications with correct severities, categories and links", async () => {
     const originalRequest = apiClient.request;
 

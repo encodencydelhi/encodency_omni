@@ -49,6 +49,7 @@ export const adminNavigation: AdminNavSection[] = [
   },
   {
     label: "Workspace", items: [
+      { label: "Growth workspace", description: "Connect conversations, campaigns, approvals and CRM revenue.", href: "/admin/growth", icon: Blocks, animatedIcon: "dashboard", iconColor: "text-sky-400" },
       { label: "Automation", description: "Build workflows that automate recurring tasks.", href: "/admin/automation", icon: Bot, animatedIcon: "assistant", iconColor: "text-violet-400" },
       { label: "Automation Logs", description: "Inspect workflow runs, errors, and execution history.", href: "/admin/automation/logs", icon: ListChecks, animatedIcon: "jobs", iconColor: "text-lime-400" },
       { label: "AI Brain", description: "The client's facts every AI feature uses: services, prices, tone, FAQs.", href: "/admin/ai-brain", icon: Brain, animatedIcon: "assistant", iconColor: "text-fuchsia-400" },

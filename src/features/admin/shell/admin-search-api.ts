@@ -1,7 +1,16 @@
 import { apiClient } from "@/lib/api/client";
 import { companyScopeHeaders } from "@/lib/api/company-scope";
 
-export type AdminSearchHitKind = "client" | "campaign" | "draft" | "crm" | "ticket" | "member" | "invoice" | "workflow" | "study";
+export type AdminSearchHitKind =
+  | "client"
+  | "campaign"
+  | "draft"
+  | "crm"
+  | "ticket"
+  | "member"
+  | "invoice"
+  | "workflow"
+  | "study";
 
 export interface AdminSearchHit {
   id: string;
@@ -24,6 +33,14 @@ export interface AdminSearchResponse {
   searchable: string[];
   /** Set when too little matched what was typed: the results are for this close spelling (a word from the person's own records). */
   didYouMean?: string;
+  partial?: boolean;
+  unavailable?: string[];
+  more?: Array<{
+    kind: AdminSearchHitKind;
+    group: string;
+    shown: number;
+    hasMore: boolean;
+  }>;
 }
 
 export interface SavedAdminSearch {
@@ -34,14 +51,50 @@ export interface SavedAdminSearch {
 }
 
 export const adminSearchApi = {
-  search: (companyId: string, q: string, limit = 20, signal?: AbortSignal) =>
-    apiClient.request<AdminSearchResponse>({ method: "GET", path: "/admin-search", query: { q, limit }, headers: companyScopeHeaders(companyId), signal }),
+  search: (
+    companyId: string,
+    q: string,
+    limit = 20,
+    signal?: AbortSignal,
+    clientId?: string,
+  ) =>
+    apiClient.request<AdminSearchResponse>({
+      method: "GET",
+      path: "/admin-search",
+      query: { q, limit, clientId },
+      headers: companyScopeHeaders(companyId),
+      signal,
+      cache: "no-store",
+    }),
   saved: (companyId: string, signal?: AbortSignal) =>
-    apiClient.request<{ items: SavedAdminSearch[] }>({ method: "GET", path: "/admin-search/saved", headers: companyScopeHeaders(companyId), signal }),
+    apiClient.request<{ items: SavedAdminSearch[] }>({
+      method: "GET",
+      path: "/admin-search/saved",
+      headers: companyScopeHeaders(companyId),
+      signal,
+    }),
   saveSearch: (companyId: string, query: string, name?: string) =>
-    apiClient.request<SavedAdminSearch>({ method: "POST", path: "/admin-search/saved", headers: companyScopeHeaders(companyId), body: { query, ...(name ? { name } : {}) } }),
+    apiClient.request<SavedAdminSearch>({
+      method: "POST",
+      path: "/admin-search/saved",
+      headers: companyScopeHeaders(companyId),
+      body: { query, ...(name ? { name } : {}) },
+    }),
   deleteSaved: (companyId: string, id: string) =>
-    apiClient.request<{ deleted: true }>({ method: "DELETE", path: `/admin-search/saved/${encodeURIComponent(id)}`, headers: companyScopeHeaders(companyId) }),
+    apiClient.request<{ deleted: true }>({
+      method: "DELETE",
+      path: `/admin-search/saved/${encodeURIComponent(id)}`,
+      headers: companyScopeHeaders(companyId),
+    }),
   access: (companyId: string, signal?: AbortSignal) =>
-    apiClient.request<{ capabilities: string[] }>({ method: "GET", path: "/admin-search/access", headers: companyScopeHeaders(companyId), signal }),
+    apiClient.request<{
+      capabilities: string[];
+      clientCapabilities?: Record<string, string[]>;
+    }>({
+      method: "GET",
+      path: "/admin-search/access",
+      headers: companyScopeHeaders(companyId),
+      signal,
+      cache: "no-store",
+    }),
 };

@@ -18,6 +18,7 @@ import {
 import { cn } from "@/lib/utils/cn";
 import { formatRelativeTime } from "@/lib/utils/format";
 import type { NotificationSeverity } from "@/types/domain/notification";
+import {setStoredTenancy} from '@/lib/api/tenancy-storage';
 
 const SEVERITY_DOT: Record<NotificationSeverity, string> = {
   critical: "bg-red-500",
@@ -186,6 +187,7 @@ export function NotificationsMenu() {
                         href={notification.href}
                         {...(/^https?:\/\//.test(notification.href) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                         onClick={() => {
+                          if(notification.clientId&&notification.source!=='system')setStoredTenancy(notification.source,notification.clientId);
                           if (!notification.isRead) markRead.mutate(notification.id);
                         }}
                         className="block px-4 py-3"

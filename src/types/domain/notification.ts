@@ -27,6 +27,8 @@ export interface AdminNotification {
   isRead: boolean;
   href: string | null;
   source: string;
+  /** Selected client for a workspace notification; switch only when its link is opened. */
+  clientId?: string | null;
   createdAt: string;
 }
 

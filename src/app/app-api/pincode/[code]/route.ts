@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 export async function GET(
   _request: Request,
-  { params }: { params: Promise<{ code: string }> | { code: string } }
+  { params }: { params: Promise<{ code: string }> }
 ) {
   const resolvedParams = await params;
   const rawCode = resolvedParams.code?.trim();

@@ -8,6 +8,8 @@
 
 /** What a person needs to open each page or run each shortcut. Anything not listed (Dashboard, Ask AI) is open to every member. */
 export const CAPABILITY_BY_ID: Record<string, string> = {
+  "page-ai-brain": "clients:read",
+  "page-growth": "clients:read",
   "page-clients": "clients:read",
   "page-content": "content:read",
   "page-calendar": "content:read",
@@ -73,27 +75,71 @@ export const CAPABILITY_BY_KIND: Record<string, string> = {
 };
 
 /** The capability an item needs, or undefined when every member may see it. A page id wins over its kind. */
-export function requiredCapability(item: { id: string; kind: string }): string | undefined {
+export function requiredCapability(item: {
+  id: string;
+  kind: string;
+}): string | undefined {
   return CAPABILITY_BY_ID[item.id] ?? CAPABILITY_BY_KIND[item.kind];
 }
 
-export function isAllowed(item: { id: string; kind: string }, capabilities: ReadonlySet<string>): boolean {
+export function isAllowed(
+  item: { id: string; kind: string },
+  capabilities: ReadonlySet<string>,
+): boolean {
   const needed = requiredCapability(item);
   return !needed || capabilities.has(needed);
 }
 
 /** Kind words that limit a search to one kind (the server understands the same words); pages and shortcuts are left out when one is used. */
 export const SCOPE_WORDS: ReadonlySet<string> = new Set([
-  "client", "clients", "campaign", "campaigns", "draft", "drafts", "post", "posts", "content", "crm", "lead", "leads", "contact", "contacts", "deal", "deals", "task", "tasks",
-  "account", "accounts", "ticket", "tickets", "support", "member", "members", "team", "invoice", "invoices", "billing", "workflow", "workflows", "automation", "study", "studies",
-  "competitor", "competitors",
+  "client",
+  "clients",
+  "campaign",
+  "campaigns",
+  "draft",
+  "drafts",
+  "post",
+  "posts",
+  "content",
+  "crm",
+  "lead",
+  "leads",
+  "contact",
+  "contacts",
+  "deal",
+  "deals",
+  "task",
+  "tasks",
+  "account",
+  "accounts",
+  "ticket",
+  "tickets",
+  "support",
+  "member",
+  "members",
+  "team",
+  "invoice",
+  "invoices",
+  "billing",
+  "workflow",
+  "workflows",
+  "automation",
+  "study",
+  "studies",
+  "competitor",
+  "competitors",
 ]);
 
 export function splitScope(query: string): { scoped: boolean; text: string } {
   const match = /^([a-z]+)\s*:\s*(.*)$/i.exec(query.trim());
-  if (match && SCOPE_WORDS.has(match[1]!.toLowerCase())) return { scoped: true, text: match[2]!.trim() };
+  if (match && SCOPE_WORDS.has(match[1]!.toLowerCase()))
+    return { scoped: true, text: match[2]!.trim() };
   return { scoped: false, text: query.trim() };
 }
 
 /** Recents and pins are stored per person and Company, so another person on the same browser (or another Company) never sees them. */
-export const storageKey = (base: string, userId: string | undefined, companyId: string) => `${base}:${userId ?? "anonymous"}:${companyId}`;
+export const storageKey = (
+  base: string,
+  userId: string | undefined,
+  companyId: string,
+) => `${base}:${userId ?? "anonymous"}:${companyId}`;

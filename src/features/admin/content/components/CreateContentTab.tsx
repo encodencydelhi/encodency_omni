@@ -880,6 +880,7 @@ export function CreateContentTab({ seed, initialPlatforms = ["instagram", "faceb
         {/* Approval */}
         <Card>
           <div className="grid grid-cols-2 gap-1">
+            <Button size="sm" variant="outline" className="col-span-2" disabled={!savedDraftId||isSavingDraft} onClick={()=>{if(savedDraftId)window.open(`/admin/growth?tool=check&draft=${encodeURIComponent(savedDraftId)}`,'_blank','noopener,noreferrer');}}>Check saved draft against AI Brain</Button>
             <Button
               size="sm"
               variant="outline"

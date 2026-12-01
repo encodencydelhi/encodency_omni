@@ -16,6 +16,7 @@ export interface AiCreditHistoryItem {
 export interface AiCreditHistoryPage { items: AiCreditHistoryItem[]; nextCursor: string | null }
 
 export const AI_CREDIT_SOURCE_LABELS: Record<string, string> = {
+  campaign_kit: "Campaign kit", brain_document: "Document → Brain", fact_check: "Fact checker", inbox_reply: "Inbox reply",
   content: "AI content", structured: "AI assistant", client_brain: "AI Brain", image: "AI image", image_edit: "Image edit",
   automation: "Automation AI", whatsapp: "WhatsApp AI", google_business: "Google Business AI", linkedin: "LinkedIn AI", meta_social: "Facebook / Instagram AI", youtube: "YouTube AI",
 };
