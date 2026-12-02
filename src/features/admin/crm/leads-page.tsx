@@ -3,7 +3,7 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import {
   Plus, Download, Upload, Eye, Pencil, Trash2, MoreHorizontal,
-  UserPlus, ArrowRightLeft, Users, Target, MapPin, Loader2, CheckCircle2, Link2,
+  UserPlus, ArrowRightLeft, Users, Target, MapPin, Loader2, CheckCircle2, Link2, Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils/cn";
@@ -143,6 +143,7 @@ export default function LeadsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Lead | null>(null);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  const [scoring, setScoring] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [assignTarget, setAssignTarget] = useState<Lead | null>(null);
   const [selectedOwnerId, setSelectedOwnerId] = useState("");
@@ -630,6 +631,15 @@ export default function LeadsPage() {
         description="Manage, Qualify, Assign And Convert Your Sales Leads."
         action={<div className="flex items-center gap-2">
           <CrmRecycleDialog kind="lead" scope={scope} onRestored={() => void loadLeads()} />
+          {!isMockMode && scope && <Button variant="outline" size="sm" disabled={scoring} onClick={async () => {
+            setScoring(true);
+            try {
+              const r = await crmApi.scoreLeads(scope);
+              if (!r.scored) toast.info("All leads already have a recent AI score.");
+              else { toast.success(`AI scored ${r.scored} lead${r.scored === 1 ? "" : "s"}: ${r.hot} hot, ${r.warm} warm, ${r.cold} cold`); await cursor.reload(); }
+            } catch (cause) { toast.error("AI scoring failed", { description: cause instanceof Error ? cause.message : "Try again." }); }
+            finally { setScoring(false); }
+          }}>{scoring ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />} Score leads with AI</Button>}
           <Button variant="outline" size="sm" onClick={() => setShowImport(true)}><Upload className="size-3.5" /> Import</Button>
           <Button variant="outline" size="sm" onClick={handleExport}><Download className="size-3.5" /> {isMockMode ? "Export" : "Export Page / Selection"}</Button>
           <Button size="sm" onClick={() => setShowCreate(true)}><Plus className="size-3.5" /> Create Lead</Button>

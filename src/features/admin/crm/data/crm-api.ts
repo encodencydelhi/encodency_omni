@@ -115,6 +115,11 @@ export const crmApi = {
     return apiClient.request({ method: "POST", path: `/crm/ai/${kind}/${encodeURIComponent(id)}`, headers: headers(scope), body: {} });
   },
 
+  /** POST /crm/ai/score-leads — AI scores up to 25 unscored (or week-old) leads; scores land in the Score column. */
+  scoreLeads(scope?: CrmScope): Promise<{ scored: number; hot: number; warm: number; cold: number; remaining: number; tokensConsumed?: number }> {
+    return apiClient.request({ method: "POST", path: "/crm/ai/score-leads", headers: headers(scope), body: {} });
+  },
+
   history(kind: CrmKind, id: string, scope?: CrmScope): Promise<CrmRecordHistory> {
     return apiClient.request({ method: "GET", path: `/crm/${kind}/${encodeURIComponent(id)}/history`, headers: headers(scope) });
   },

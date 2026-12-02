@@ -72,7 +72,11 @@ export default function PrivacyPolicyPage() {
       <h2>4. Meta (Facebook, Instagram, WhatsApp) data</h2>
       <p>
         We use data from the Meta platform only to provide the features a company enables: reading and publishing to its Pages and Instagram accounts, reading its ad accounts and lead forms,
-        and sending and receiving WhatsApp messages through the WhatsApp Business Platform. We keep WhatsApp messages and contact data only as long as the business keeps them in its workspace
+        managing its ad campaigns, and sending and receiving WhatsApp messages through the WhatsApp Business Platform. This includes comments on the company’s posts and posts that tag or mention
+        it, together with the commenter’s name and profile picture, so the company’s team can reply from one inbox; and leads from its own Lead Ads forms, which are saved to the company’s CRM.
+        When a team member asks for an AI reply suggestion, the comment text is sent to our AI provider only to write that draft. This data is visible only inside the workspace of the company that
+        connected the account, is never sold or used for advertising, and is deleted on request as described below.
+        We keep WhatsApp messages and contact data only as long as the business keeps them in its workspace
         or until it deletes them. We follow Meta’s platform terms and WhatsApp’s business and messaging policies, including honouring opt-out requests. People can ask to delete their data as described in
         section 9 and on our <a href="/data-deletion">Data Deletion</a> page.
       </p>

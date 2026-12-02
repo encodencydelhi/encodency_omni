@@ -53,6 +53,7 @@ export const adminNavigation: AdminNavSection[] = [
       { label: "Automation", description: "Build workflows that automate recurring tasks.", href: "/admin/automation", icon: Bot, animatedIcon: "assistant", iconColor: "text-violet-400" },
       { label: "Automation Logs", description: "Inspect workflow runs, errors, and execution history.", href: "/admin/automation/logs", icon: ListChecks, animatedIcon: "jobs", iconColor: "text-lime-400" },
       { label: "AI Brain", description: "The client's facts every AI feature uses: services, prices, tone, FAQs.", href: "/admin/ai-brain", icon: Brain, animatedIcon: "assistant", iconColor: "text-fuchsia-400" },
+      { label: "Weekly AI report", description: "The client's last 7 days with AI next steps; e-mailed every Monday.", href: "/admin/weekly-report", icon: CalendarDays, animatedIcon: "reports", iconColor: "text-sky-400" },
       { label: "Analytics", description: "Explore performance across channels and campaigns.", href: "/admin/analytics", icon: BarChart3, animatedIcon: "analytics", iconColor: "text-emerald-400" },
       { label: "Reports", description: "Create and review business performance reports.", href: "/admin/reports", icon: FileChartColumn, animatedIcon: "reports", iconColor: "text-sky-400" },
       { label: "Support & Tickets", description: "Raise support requests and track their resolution.", href: "/admin/support", icon: MessageCircle, animatedIcon: "support", iconColor: "text-emerald-400" },

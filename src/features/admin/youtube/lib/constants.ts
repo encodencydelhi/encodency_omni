@@ -19,6 +19,7 @@ export const ytRoutes = {
   analytics: `${YT_ROOT}/analytics`,
   audience: `${YT_ROOT}/audience`,
   comments: `${YT_ROOT}/comments`,
+  listening: `${YT_ROOT}/listening`,
   playlists: `${YT_ROOT}/playlists`,
   playlist: (id: string) => `${YT_ROOT}/playlists/${id}`,
   live: `${YT_ROOT}/live`,

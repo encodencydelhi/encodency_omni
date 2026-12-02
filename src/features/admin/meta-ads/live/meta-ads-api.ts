@@ -253,6 +253,18 @@ export type ApiPeriod = "7d" | "30d" | "90d" | "365d" | "max";
 export type MetaAdsEntityKind = "campaign" | "adset" | "ad";
 export type MetaAdsWriteResult = { id: string; status?: "PAUSED" | "ACTIVE"; deduplicated?: boolean; updated?: boolean };
 
+export interface ApiAdsCampaignWeek { id: string; name: string; spend: number; leads: number; cpl: number | null; prevSpend: number; prevLeads: number; prevCpl: number | null; cplChange: number | null }
+export interface ApiAdsReview {
+  adAccountId: string; accountName: string | null; currency: string;
+  ranges: { current: { since: string; until: string }; previous: { since: string; until: string } };
+  totals: { spend: number; leads: number; prevSpend: number; prevLeads: number };
+  campaigns: ApiAdsCampaignWeek[];
+  flags: Array<{ kind: "cpl_up" | "spend_no_leads"; campaignId: string; name: string; text: string }>;
+  best: ApiAdsCampaignWeek | null;
+  advice: { summary: string; actions: Array<{ campaign: string; action: string; why: string }> } | null;
+  aiError: string | null; tokensConsumed: number;
+}
+
 const BASE = "/integrations/meta-ads";
 
 export const metaAdsApi = {
@@ -282,6 +294,10 @@ export const metaAdsApi = {
   },
   updateAd(companyId: string, id: string, body: { adAccountId: string; name: string }): Promise<MetaAdsWriteResult> {
     return apiClient.request({ method: "PATCH", path: `${BASE}/ads/${encodeURIComponent(id)}`, headers: metaScopeHeaders(companyId), body });
+  },
+  /** POST ai/review — cost per lead per campaign, last 7 days vs the 7 before; with ai=true also AI advice (metered). */
+  aiReview(companyId: string, adAccountId: string, ai: boolean): Promise<ApiAdsReview> {
+    return apiClient.request({ method: "POST", path: `${BASE}/ai/review`, headers: metaScopeHeaders(companyId), body: { adAccountId, ai } });
   },
   updateStatus(companyId: string, kind: MetaAdsEntityKind, id: string, body: { adAccountId: string; status: "ACTIVE" | "PAUSED"; confirmedDailyBudgetMinor?: number }): Promise<MetaAdsWriteResult> {
     const plural = kind === "campaign" ? "campaigns" : kind === "adset" ? "adsets" : "ads";

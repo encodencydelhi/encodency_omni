@@ -44,6 +44,7 @@ const TABS = [
   { label: "Analytics", href: ytRoutes.analytics },
   { label: "Audience", href: ytRoutes.audience },
   { label: "Comments", href: ytRoutes.comments },
+  { label: "Listening", href: ytRoutes.listening },
   { label: "Playlists", href: ytRoutes.playlists },
   { label: "Live", href: ytRoutes.live },
   { label: "Monetization", href: ytRoutes.monetization },

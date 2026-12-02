@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { CompactMetric } from "@/features/admin/meta-ads/components/compact-metric";
+import { AdsAiCard } from "@/features/admin/meta-ads/components/ads-ai-card";
 import dynamic from "next/dynamic";
 import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
@@ -371,6 +372,8 @@ function Overview() {
           </div>
         </div>
       </section>
+
+      <AdsAiCard />
 
       {/* Main Recent Campaigns Table */}
       <section className={cn(card, "mb-2 overflow-hidden border border-slate-200 shadow-sm")}>
