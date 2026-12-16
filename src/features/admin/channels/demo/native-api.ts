@@ -21,7 +21,7 @@ export interface NativeConnection {
 export interface NativeEnvelope {
   mode: "MOCK" | "META"; origin: "SIMULATED" | "META"; revision: number;
   connection: NativeConnection; workspace: Workspace;
-  access: { canEdit: boolean; canManage: boolean; canSend: boolean; canConfigure: boolean; canBill: boolean };
+  access: { canEdit: boolean; canManage: boolean; canSend: boolean; canConfigure: boolean; canBill: boolean; /** False for members who only see chats assigned to them (Owners and Admins see all). */ seesAllConversations?: boolean; membershipId?: string | null };
   agents: { id: string; name: string }[];
 }
 export interface NativeChange { entity: string; action: "SAVE" | "DELETE"; id?: string; data: Record<string, unknown>; }
