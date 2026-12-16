@@ -27,15 +27,15 @@ import { applyAIProposal, type AIProposal } from "./ai-model";
 const tabs = ["Overview", "Team Inbox", "Campaigns", "Templates", "Contacts", "Messages", "Automations", "WhatsApp Flows", "Media Library", "Payments", "Groups", "Calls", "Analytics", "Billing & Usage", "Settings & Connections"] as const;
 type Tab = (typeof tabs)[number];
 
-export function WhatsAppDemoSuite({ onProvider, initialSection }: { onProvider: () => void; initialSection?: string }) {
+export function WhatsAppDemoSuite({ initialSection }: { initialSection?: string }) {
   const { scope, accountHandle, isReady, companyId, clientId, access } = useWhatsAppWorkspaceContext();
   const [activeTab, setActiveTab] = useState<Tab>(tabs.find(tab => tab === initialSection) || "Overview");
-  return <WorkspaceAccess value={access}><DraftRecovery scope={scope}><WorkspaceView key={scope} scope={scope} accountHandle={accountHandle} ready={isReady} hasCompany={Boolean(companyId)} hasClient={Boolean(clientId)} activeTab={activeTab} onTabChange={setActiveTab} onProvider={onProvider} /></DraftRecovery></WorkspaceAccess>;
+  return <WorkspaceAccess value={access}><DraftRecovery scope={scope}><WorkspaceView key={scope} scope={scope} accountHandle={accountHandle} ready={isReady} hasCompany={Boolean(companyId)} hasClient={Boolean(clientId)} activeTab={activeTab} onTabChange={setActiveTab} /></DraftRecovery></WorkspaceAccess>;
 }
 
-function WorkspaceView({ scope, accountHandle, ready, hasCompany, hasClient, activeTab, onTabChange, onProvider }: {
+function WorkspaceView({ scope, accountHandle, ready, hasCompany, hasClient, activeTab, onTabChange }: {
   scope: string; accountHandle: string; ready: boolean; hasCompany: boolean; hasClient: boolean;
-  activeTab: Tab; onTabChange: (tab: Tab) => void; onProvider: () => void;
+  activeTab: Tab; onTabChange: (tab: Tab) => void;
 }) {
   const { data, update, isNative, envelope, action, refresh } = useCreationWorkspace(scope);
   const access = useWorkspaceAccess();
@@ -60,10 +60,9 @@ function WorkspaceView({ scope, accountHandle, ready, hasCompany, hasClient, act
         {tabs.map(tab => <button key={tab} aria-current={activeTab === tab ? "page" : undefined} onClick={() => { onTabChange(tab); setQuery(""); }} className={`shrink-0 border-b-2 pb-2.5 text-[12.5px] font-bold transition-colors ${activeTab === tab ? "border-emerald-500 text-emerald-600" : "border-transparent text-slate-500 hover:text-slate-900"}`}>{tab}</button>)}
       </nav>
     </div>
-    <div className="my-2 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-      <p>{isNative ? envelope?.origin==="SIMULATED" ? <><strong>SIMULATED WhatsApp.</strong> Records Are Saved. No Real WhatsApp Messages Or Charges.</> : <><strong>Native WhatsApp.</strong> Sending Requires An Active Client Connection And Explicit Authorization.</> : <><strong>Demo Information Only.</strong> No Real Messages, Connections Or Charges. Changes Are Local Demo Drafts.</>}</p>
-      <Button size="xs" variant="outline" onClick={onProvider}>Existing Provider Workspace</Button>
-    </div>
+    {(!isNative || envelope?.origin === "SIMULATED") && <div className="my-2 rounded-sm border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+      <p>{isNative ? <><strong>SIMULATED WhatsApp.</strong> Records Are Saved. No Real WhatsApp Messages Or Charges.</> : <><strong>Demo Information Only.</strong> No Real Messages, Connections Or Charges. Changes Are Local Demo Drafts.</>}</p>
+    </div>}
     {isNative&&envelope&&<WhatsAppNumberSwitcher scope={scope} canConfigure={!!envelope.access.canConfigure} simulated={envelope.mode==="MOCK"}/>}
     {isNative&&envelope?.connection.status!=="ACTIVE"&&<div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 bg-slate-50 p-3 text-xs"><p>{envelope?.origin==="SIMULATED"?"Activate This Client’s Simulated Connection To Test Sending And Campaigns.":"This Client’s WhatsApp Connection Requires Setup Or Activation."}</p>{envelope?.access.canConfigure&&envelope.mode==="MOCK"&&<SimulationConnectionButton action={action}/>}{envelope?.access.canConfigure&&envelope.mode==="META"&&<Button size="sm" onClick={()=>window.dispatchEvent(new Event(OPEN_WHATSAPP_SETUP))}>Set Up WhatsApp</Button>}</div>}{isNative&&<WhatsAppSetupWizard scope={scope}/>}
     {recoveryWarnings.get(scope) && <p role="status" className="mb-2 text-xs text-amber-700">{recoveryWarnings.get(scope)}</p>}
