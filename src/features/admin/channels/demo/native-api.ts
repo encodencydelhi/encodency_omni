@@ -38,6 +38,10 @@ function request<T>(scope: string, method: "GET" | "POST" | "PUT" | "DELETE" | "
 function normalizeEnvelope(scope: string, envelope: NativeEnvelope) { modeByScope.set(scope, envelope.mode); envelope.workspace.messages = envelope.workspace.messages.map(message => ({ ...message, time: new Date(message.createdAt || message.time).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) })); envelope.workspace.campaigns = envelope.workspace.campaigns.map(campaign => { if (!campaign.scheduledAt) return campaign; const date = new Date(campaign.scheduledAt); return { ...campaign, scheduledAt: new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }; }); return envelope; }
 export const nativeWhatsAppApi = {
   records: <T>(scope: string, path: string) => request<{ items: T[] }>(scope, "GET", path),
+  /** "I have read this chat" for the signed-in member (unread badges follow the person across devices). */
+  markChatRead: (scope: string, contactId: string) => request<{ read: boolean; saved: boolean; lastReadAt: string }>(scope, "POST", `/conversations/${encodeURIComponent(contactId)}/read`, {}),
+  /** Resolve (close) or reopen a chat. A customer writing again reopens it automatically. */
+  setChatResolved: (scope: string, contactId: string, resolved: boolean) => request<{ updated: number; status: string }>(scope, "POST", `/conversations/${encodeURIComponent(contactId)}/${resolved ? "resolve" : "reopen"}`, {}),
   patch: (scope: string, path: string, data: Record<string, unknown>) => { assertMockScope(scope); return request<unknown>(scope, "PATCH", path, { data }); },
   async snapshot(scope: string, signal?: AbortSignal) { return normalizeEnvelope(scope, await request<NativeEnvelope>(scope, "GET", "/workspace", undefined, signal)); },
   async mutate(scope: string, expectedRevision: number, changes: NativeChange[]) { assertMockScope(scope); return normalizeEnvelope(scope, await request<NativeEnvelope>(scope, "PUT", "/workspace", { expectedRevision, changes })); },
@@ -103,4 +107,27 @@ export function workspaceChanges(before: Workspace, after: Workspace): NativeCha
   if (JSON.stringify(before.settings) !== JSON.stringify(after.settings)) changes.push({ entity: "settings", action: "SAVE", data: { ...after.settings } });
   if (JSON.stringify(before.replyDrafts || {}) !== JSON.stringify(after.replyDrafts || {})) changes.push({ entity: "replyDrafts", action: "SAVE", data: { ...after.replyDrafts } });
   return changes;
+}
+
+/**
+ * Live Team Inbox events (server-sent events) for one Client scope. Resolves when the server closes the stream; throws on
+ * network or HTTP errors so the caller can reconnect with a delay.
+ */
+export async function streamNativeLive(scope: string, onEvent: (type: string, data: Record<string, unknown>) => void, signal: AbortSignal) {
+  const response = await fetch(`${env.apiBaseUrl}${root}/live`, { credentials: "include", headers: { ...nativeScopeHeaders(scope), Accept: "text/event-stream" }, cache: "no-store", signal });
+  if (!response.ok || !response.body) throw new Error(`Live inbox unavailable (${response.status}).`);
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    buffer += value.replace(/\r/g, "");
+    let cut: number;
+    while ((cut = buffer.indexOf("\n\n")) >= 0) {
+      const block = buffer.slice(0, cut); buffer = buffer.slice(cut + 2);
+      let type = "message", data = "";
+      for (const line of block.split("\n")) { if (line.startsWith("event:")) type = line.slice(6).trim(); else if (line.startsWith("data:")) data += line.slice(5).trim(); }
+      if (data) { try { onEvent(type, JSON.parse(data) as Record<string, unknown>); } catch { /* ignore a malformed event */ } }
+    }
+  }
 }

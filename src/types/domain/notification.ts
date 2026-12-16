@@ -29,6 +29,8 @@ export interface AdminNotification {
   source: string;
   /** Selected client for a workspace notification; switch only when its link is opened. */
   clientId?: string | null;
+  /** Backend notification type, e.g. "whatsapp.message". */
+  type?: string;
   createdAt: string;
 }
 

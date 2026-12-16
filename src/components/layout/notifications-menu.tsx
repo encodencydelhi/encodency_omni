@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { BellIcon, Check, CheckCheckIcon, InboxIcon } from "lucide-react";
+import { BellIcon, BellRingIcon, Check, CheckCheckIcon, InboxIcon, Volume2Icon, VolumeXIcon } from "lucide-react";
+import { NotificationAlerts } from "@/features/notifications/components/notification-alerts";
+import { useAlertSound } from "@/lib/alerts/alert-sound";
 import Link from "next/link";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
@@ -40,8 +42,14 @@ export function NotificationsMenu() {
 
   const notifications = listQuery.data?.data ?? [];
   const isPending = listQuery.isPending;
+  const [soundOn, setSoundOn] = useAlertSound();
+  const [desktop, setDesktop] = useState<NotificationPermission | "unsupported">(() =>
+    typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported",
+  );
 
   return (
+    <>
+    <NotificationAlerts />
     <Popover>
       <PopoverTrigger asChild>
         <button
@@ -68,6 +76,28 @@ export function NotificationsMenu() {
               </span>
             ) : null}
           </div>
+          <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setSoundOn(!soundOn)}
+            title={soundOn ? "Alert sound is on. Click to mute." : "Alert sound is off. Click to turn it on."}
+            aria-label={soundOn ? "Mute alert sound" : "Turn alert sound on"}
+            aria-pressed={soundOn}
+            className="grid size-7 place-items-center rounded-md text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-slate-900 cursor-pointer"
+          >
+            {soundOn ? <Volume2Icon className="size-4" /> : <VolumeXIcon className="size-4" />}
+          </button>
+          {desktop === "default" ? (
+            <button
+              type="button"
+              onClick={() => void Notification.requestPermission().then(setDesktop)}
+              title="Show alerts on your desktop when this tab is in the background"
+              aria-label="Turn on desktop alerts"
+              className="grid size-7 place-items-center rounded-md text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-slate-900 cursor-pointer"
+            >
+              <BellRingIcon className="size-4" />
+            </button>
+          ) : null}
           {unreadCount > 0 ? (
             <Button
               variant="ghost"
@@ -80,6 +110,7 @@ export function NotificationsMenu() {
               <span>Mark all read</span>
             </Button>
           ) : null}
+          </div>
         </div>
 
         {/* Tab pills */}
@@ -225,5 +256,6 @@ export function NotificationsMenu() {
         </div>
       </PopoverContent>
     </Popover>
+    </>
   );
 }

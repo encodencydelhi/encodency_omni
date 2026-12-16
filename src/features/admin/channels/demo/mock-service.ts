@@ -2,7 +2,7 @@ import { readCampaignCsv } from "./creation-model";
 import { readDevelopmentDraft, writeDevelopmentDraft } from "./draft-storage";
 
 export type DemoStatus = "Draft" | "Scheduled" | "Completed" | "Approved" | "Pending" | "Rejected" | "Read" | "Delivered" | "Failed" | "Queued" | "Sending" | "Sent" | "Outcome Unknown" | "Active" | "Paused" | "Cancelled";
-export interface Contact { id: string; name: string; phone: string; tags: string[]; consent: boolean; assignedMembershipId?: string|null; suppressed?:boolean; agent: string; notes: string; attributes?: Record<string, string>; }
+export interface Contact { id: string; name: string; phone: string; tags: string[]; consent: boolean; assignedMembershipId?: string|null; suppressed?:boolean; agent: string; notes: string; attributes?: Record<string, string>; /** Chat state: OPEN, HUMAN_HANDOFF (AI handed it to the team) or CLOSED (resolved). */ chatStatus?: string; /** When the signed-in member last read this chat (server, per member). */ lastReadAt?: string|null; }
 export interface Message { id: string; contactId: string; body: string; outgoing: boolean; status: DemoStatus; time: string; createdAt?: string; attachment?: string; mediaId?: string; templateId?: string; parameters?: Record<string,string>; kind?: string; failureCode?:string; ai?: boolean; idempotencyKey?: string; }
 export interface TemplateAction { id: string; type: "URL" | "Phone" | "Quick Reply" | "Copy Code" | "Flow" | "Catalog"; label: string; value: string; urlType?: "Static" | "Dynamic"; track?: boolean; trackTarget?: string; }
 export interface CarouselCard {type:"Image"|"Video";body:string;mediaId:string;actions:{type:"URL"|"Quick Reply";label:string;value:string}[];}

@@ -23,25 +23,37 @@ import { WhatsAppAIAssistant } from "./ai-assistant";
 import { WorkspaceAccess, useWorkspaceAccess } from "./workspace-access";
 import { recoveryWarnings } from "./mock-service";
 import { applyAIProposal, type AIProposal } from "./ai-model";
+import { toast } from "sonner";
+import { useWhatsAppLive, isOpenLiveChat } from "./native-live";
+import { desktopAlert, playBeep } from "@/lib/alerts/alert-sound";
 
 const tabs = ["Overview", "Team Inbox", "Campaigns", "Templates", "Contacts", "Messages", "Automations", "WhatsApp Flows", "Media Library", "Payments", "Groups", "Calls", "Analytics", "Billing & Usage", "Settings & Connections"] as const;
 type Tab = (typeof tabs)[number];
 
-export function WhatsAppDemoSuite({ initialSection }: { initialSection?: string }) {
+export function WhatsAppDemoSuite({ initialSection, initialContact }: { initialSection?: string; initialContact?: string }) {
   const { scope, accountHandle, isReady, companyId, clientId, access } = useWhatsAppWorkspaceContext();
-  const [activeTab, setActiveTab] = useState<Tab>(tabs.find(tab => tab === initialSection) || "Overview");
-  return <WorkspaceAccess value={access}><DraftRecovery scope={scope}><WorkspaceView key={scope} scope={scope} accountHandle={accountHandle} ready={isReady} hasCompany={Boolean(companyId)} hasClient={Boolean(clientId)} activeTab={activeTab} onTabChange={setActiveTab} /></DraftRecovery></WorkspaceAccess>;
+  const [activeTab, setActiveTab] = useState<Tab>(initialContact ? "Team Inbox" : tabs.find(tab => tab === initialSection) || "Overview");
+  return <WorkspaceAccess value={access}><DraftRecovery scope={scope}><WorkspaceView key={scope} scope={scope} accountHandle={accountHandle} ready={isReady} hasCompany={Boolean(companyId)} hasClient={Boolean(clientId)} activeTab={activeTab} onTabChange={setActiveTab} initialContact={initialContact} /></DraftRecovery></WorkspaceAccess>;
 }
 
-function WorkspaceView({ scope, accountHandle, ready, hasCompany, hasClient, activeTab, onTabChange }: {
+function WorkspaceView({ scope, accountHandle, ready, hasCompany, hasClient, activeTab, onTabChange, initialContact }: {
   scope: string; accountHandle: string; ready: boolean; hasCompany: boolean; hasClient: boolean;
-  activeTab: Tab; onTabChange: (tab: Tab) => void;
+  activeTab: Tab; onTabChange: (tab: Tab) => void; initialContact?: string;
 }) {
   const { data, update, isNative, envelope, action, refresh } = useCreationWorkspace(scope);
   const access = useWorkspaceAccess();
   const [query, setQuery] = useState("");
   const [aiRevision, setAiRevision] = useState(0);
-  const [aiContactId, setAiContactId] = useState("");
+  const [aiContactId, setAiContactId] = useState(initialContact ?? "");
+  const openChat = (contactId: string) => { setAiContactId(contactId); onTabChange("Team Inbox"); setAiRevision(value => value + 1); };
+  // Live inbox: new customer messages pop up (bottom right) with a beep, unless that chat is already open on screen.
+  const liveState = useWhatsAppLive(scope, isNative && Boolean(envelope), event => {
+    if (isOpenLiveChat(event.contactId)) return;
+    playBeep();
+    const title = `WhatsApp · ${event.name || "New message"}`, body = event.preview || "New message";
+    toast(title, { id: `whatsapp-live:${event.contactId}`, description: body, duration: 10_000, action: event.contactId ? { label: "Open Chat", onClick: () => openChat(event.contactId!) } : undefined });
+    desktopAlert(title, body, () => { if (event.contactId) openChat(event.contactId); });
+  });
   const applyAI = async (proposal: AIProposal) => {
     if(!await update(current => applyAIProposal(current, proposal)))return false;
     const target: Partial<Record<AIProposal["kind"], Tab>> = { template: "Templates", campaign: "Campaigns", reply: "Team Inbox", workflow: "Automations", flow: "WhatsApp Flows", profile: "Settings & Connections" };
@@ -73,7 +85,7 @@ function WorkspaceView({ scope, accountHandle, ready, hasCompany, hasClient, act
         <div className="mt-2">
           {activeTab === "Overview" && <WhatsAppOverviewInsights overviewAnalytics={null} status={null} templates={[]} messages={[]} loading={false} nativeScope={isNative?scope:undefined} demoAnalytics={isNative?undefined:query => overviewDemo(data, scope, query)} onTabChange={next => { const tab = tabs.find(tab => tab === next); if (tab) onTabChange(tab); }} />}
           {activeTab === "Analytics" && <Reports data={data} scope={scope} analytics />}
-          {activeTab === "Team Inbox" && <Inbox key={aiRevision} data={data} update={update} query={query} initialContactId={aiContactId} scope={scope} />}
+          {activeTab === "Team Inbox" && <Inbox key={aiRevision} data={data} update={update} query={query} initialContactId={aiContactId} scope={scope} liveState={isNative ? liveState : undefined} />}
           {activeTab === "Campaigns" && <Campaigns scope={scope} data={data} query={query} />}
           {activeTab === "Templates" && <Templates scope={scope} data={data} query={query} />}
           {activeTab === "Contacts" && <Contacts scope={scope} data={data} update={update} query={query} />}

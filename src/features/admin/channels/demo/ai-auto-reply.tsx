@@ -1,6 +1,7 @@
 "use client";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import Link from "next/link";
 import { Field } from "./ui";
 import type { AiAutoReply, Settings } from "./mock-service";
 
@@ -15,24 +16,23 @@ Help desk: +91 96549 00525 (10 am – 6 pm).`;
 export function AiAutoReplyFields({ draft, setDraft, disabled }: { draft: Settings; setDraft: (next: Settings) => void; disabled: boolean }) {
   const value = { ...DEFAULT_AI_AUTO_REPLY, ...(draft.aiAutoReply ?? {}) };
   const set = (patch: Partial<AiAutoReply>) => setDraft({ ...draft, aiAutoReply: { ...value, ...patch } });
-  const tooShort = value.enabled && value.knowledge.trim().length < 20;
   return (
     <fieldset disabled={disabled} className="space-y-3 rounded-lg border p-3 text-xs md:col-span-2">
       <legend className="px-1 font-semibold">AI Auto-Reply</legend>
       <p className="text-slate-500">
-        When a customer messages this number, the AI answers on its own using only the knowledge below. If it is not sure, or the customer asks for a person or complains,
-        it sends a short &quot;our team will reply soon&quot; note and moves the chat to Human Handoff, and the AI stays silent there until someone closes the conversation.
+        When a customer messages this number, OpenAI answers on its own using this client&apos;s <Link href="/admin/ai-brain" className="font-semibold text-emerald-700 underline">AI Brain</Link> (the main knowledge, shared by every AI feature) plus any extra WhatsApp knowledge below. It replies in the customer&apos;s own language: Hinglish to Hinglish, Hindi to Hindi, English to English.
+        If it is not sure, or the customer asks for a person or complains, it sends a short &quot;our team will reply soon&quot; note, marks the chat Needs Team and notifies the assigned person (or Owners and Admins). It keeps answering questions it knows, and stays quiet for 2 hours after someone from your team replies.
         It never answers people who sent STOP, waits about 8 seconds so keyword automations and your team go first, and replies are free inside WhatsApp&apos;s 24-hour window (only AI credits are used).
       </p>
       <label className="flex items-center gap-2 text-sm font-medium">
         <input type="checkbox" checked={value.enabled} onChange={(event) => set({ enabled: event.target.checked })} />
         Let AI Reply To Customers Automatically
       </label>
-      <Field label="Business Knowledge (What The AI May Say)">
+      <Field label="Extra WhatsApp Knowledge (Optional — The AI Brain Is Used Automatically)">
         <Textarea rows={8} maxLength={8000} value={value.knowledge} placeholder={KNOWLEDGE_PLACEHOLDER} onChange={(event) => set({ knowledge: event.target.value })} />
       </Field>
-      <p className={tooShort ? "text-rose-600" : "text-slate-500"}>
-        {tooShort ? "Add at least 20 characters of knowledge before switching AI on." : `${value.knowledge.length} / 8000 characters. Dates, venue, prices, timings, FAQs, links and help numbers: the AI will not invent anything that is not here.`}
+      <p className="text-slate-500">
+        {`${value.knowledge.length} / 8000 characters. Add only what the AI Brain does not already have (WhatsApp-specific FAQs, help numbers). The AI never invents anything that is not in the Brain or here.`}
       </p>
       <Field label="Extra Instructions For The AI (Optional)">
         <Textarea rows={2} maxLength={1000} value={value.instructions} placeholder="e.g. Sign replies as Expo Team. Keep answers to two lines." onChange={(event) => set({ instructions: event.target.value })} />

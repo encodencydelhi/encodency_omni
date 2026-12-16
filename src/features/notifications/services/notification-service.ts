@@ -83,13 +83,16 @@ function toAdminNotification(item: BackendNotificationItem): AdminNotification {
     href,
     source: item.companyId ?? "system",
     ...(item.type==='growth.hot_lead'?{clientId:item.clientId}:{}),
+    type: item.type,
     createdAt: item.createdAt,
   };
 }
 
 export const notificationService = {
-  async list(params: NotificationListParams = {}, signal?: AbortSignal): Promise<PaginatedResponse<AdminNotification>> {
+  async list(params: NotificationListParams = {}, signal?: AbortSignal, clientId?: string): Promise<PaginatedResponse<AdminNotification>> {
     const query: Record<string, string | number | boolean> = {};
+    // Inside a Client only that Client's notifications (plus account-wide ones) are listed.
+    if (clientId) query.clientId = clientId;
     if (params.page) query.page = params.page;
     if (params.pageSize) query.limit = params.pageSize;
     if (
@@ -155,10 +158,11 @@ export const notificationService = {
     return { success: true };
   },
 
-  async markAllRead(): Promise<{ success: boolean }> {
+  async markAllRead(clientId?: string): Promise<{ success: boolean }> {
     await apiClient.request({
       method: "POST",
       path: "/notifications/read-all",
+      ...(clientId ? { query: { clientId } } : {}),
     });
     return { success: true };
   },
