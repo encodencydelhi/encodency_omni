@@ -11,7 +11,7 @@ import { useCreationWorkspace } from "./creation-session";
 import { newId, type Template } from "./mock-service";
 import { templateKeys } from "./creation-model";
 import { nativeWhatsAppApi } from "./native-api";
-import { BusinessProfile, EmbeddedSignup, accountCall, type AccountStatus } from "./native-account";
+import { BusinessProfile, EmbeddedSignup, accountCall, profileGap, type AccountStatus, type Profile } from "./native-account";
 import { useWorkspaceAccess } from "./workspace-access";
 import { Field } from "./ui";
 
@@ -37,6 +37,8 @@ export function WhatsAppSetupWizard({ scope }: { scope: string }) {
   const canConfigure = envelope?.access.canConfigure ?? false;
   const readiness = (connection?.readiness ?? {}) as Record<string, unknown>;
   const status = useQuery({ queryKey: ["whatsapp-account-status", scope], queryFn: () => accountCall<AccountStatus>(scope, "GET", "/status"), retry: false, enabled: Boolean(live && connection?.configured) });
+  // Same query as the Business profile form, so saving there ticks this step at once.
+  const profile = useQuery({ queryKey: ["whatsapp-profile", scope], queryFn: () => accountCall<Profile>(scope, "GET", "/profile"), retry: false, enabled: Boolean(live && connection?.configured) });
   const [open, setOpen] = useState(false);
   const [auto, setAuto] = useState(false);
   const [index, setIndex] = useState(0);
@@ -46,7 +48,7 @@ export function WhatsAppSetupWizard({ scope }: { scope: string }) {
     { id: "connect", title: "Connect number", done: Boolean(connection?.configured) },
     { id: "incoming", title: "Incoming messages", done: Boolean(status.data?.subscribed && status.data?.registered) || (readiness.subscription === true && readiness.registered === true) },
     { id: "verify", title: "Verify", done: readiness.assets === true && readiness.health === true },
-    { id: "profile", title: "Business profile", done: false, optional: true },
+    { id: "profile", title: "Business profile", done: Boolean(profile.data) && profileGap(profile.data) === null, optional: true },
     { id: "templates", title: "Templates", done: approved.length > 0 },
     { id: "activate", title: "Test & activate", done: connection?.status === "ACTIVE" },
   ];

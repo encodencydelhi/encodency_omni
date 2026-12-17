@@ -17,6 +17,7 @@ import { WhatsAppOverviewInsights } from "../components/whatsapp-tabs/whatsapp-o
 import { overviewDemo } from "./overview-data";
 import { Campaigns, Templates } from "./marketing-lists";
 import { Contacts, Inbox, Messages } from "./conversations";
+import { AiKnowledge } from "./ai-knowledge";
 import { Automations, Flows } from "./builders";
 import { MediaLibrary, Billing, Settings } from "./operations";
 import { WhatsAppAIAssistant } from "./ai-assistant";
@@ -27,7 +28,7 @@ import { toast } from "sonner";
 import { useWhatsAppLive, isOpenLiveChat } from "./native-live";
 import { desktopAlert, playBeep } from "@/lib/alerts/alert-sound";
 
-const tabs = ["Overview", "Team Inbox", "Campaigns", "Templates", "Contacts", "Messages", "Automations", "WhatsApp Flows", "Media Library", "Payments", "Groups", "Calls", "Analytics", "Billing & Usage", "Settings & Connections"] as const;
+const tabs = ["Overview", "Team Inbox", "AI Knowledge", "Campaigns", "Templates", "Contacts", "Messages", "Automations", "WhatsApp Flows", "Media Library", "Payments", "Groups", "Calls", "Analytics", "Billing & Usage", "Settings & Connections"] as const;
 type Tab = (typeof tabs)[number];
 
 export function WhatsAppDemoSuite({ initialSection, initialContact }: { initialSection?: string; initialContact?: string }) {
@@ -63,7 +64,7 @@ function WorkspaceView({ scope, accountHandle, ready, hasCompany, hasClient, act
     setAiRevision(value => value + 1);
     return true;
   };
-  const hasSearch = !["Overview", "Payments", "Groups", "Calls", "Analytics", "Billing & Usage", "Settings & Connections"].includes(activeTab);
+  const hasSearch = !["Overview", "AI Knowledge", "Payments", "Groups", "Calls", "Analytics", "Billing & Usage", "Settings & Connections"].includes(activeTab);
 
   return <div className="min-w-0 bg-white pb-8 text-slate-800 [color-scheme:light]">
     <div className="-mx-4 -mt-5 mb-1 border-b border-slate-200 bg-white px-4 pt-5 shadow-xs sm:-mx-5 sm:px-5 xl:-mx-6 xl:px-6">
@@ -86,6 +87,7 @@ function WorkspaceView({ scope, accountHandle, ready, hasCompany, hasClient, act
           {activeTab === "Overview" && <WhatsAppOverviewInsights overviewAnalytics={null} status={null} templates={[]} messages={[]} loading={false} nativeScope={isNative?scope:undefined} demoAnalytics={isNative?undefined:query => overviewDemo(data, scope, query)} onTabChange={next => { const tab = tabs.find(tab => tab === next); if (tab) onTabChange(tab); }} />}
           {activeTab === "Analytics" && <Reports data={data} scope={scope} analytics />}
           {activeTab === "Team Inbox" && <Inbox key={aiRevision} data={data} update={update} query={query} initialContactId={aiContactId} scope={scope} liveState={isNative ? liveState : undefined} />}
+          {activeTab === "AI Knowledge" && (isNative ? <AiKnowledge scope={scope} data={data} onOpenChat={openChat} /> : <p className="text-sm text-slate-500">AI knowledge packs work with the native WhatsApp connection.</p>)}
           {activeTab === "Campaigns" && <Campaigns scope={scope} data={data} query={query} />}
           {activeTab === "Templates" && <Templates scope={scope} data={data} query={query} />}
           {activeTab === "Contacts" && <Contacts scope={scope} data={data} update={update} query={query} />}

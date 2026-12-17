@@ -81,14 +81,35 @@ export const nativeWhatsAppApi = {
     if (!response.ok) throw new Error("This attachment could not be downloaded. Check access and provider availability.");
     return URL.createObjectURL(await response.blob());
   },
+  // ---- AI knowledge (brand / event packs), "AI could not answer" list, take over / hand back / AI draft ----
+  knowledgePacks: (scope: string, signal?: AbortSignal) => request<KnowledgePackList>(scope, "GET", "/ai/packs", undefined, signal),
+  createPack: (scope: string, input: KnowledgePackInput) => request<KnowledgePack>(scope, "POST", "/ai/packs", input),
+  updatePack: (scope: string, id: string, input: KnowledgePackInput & { version: number }) => request<KnowledgePack>(scope, "PUT", `/ai/packs/${encodeURIComponent(id)}`, input),
+  removePack: (scope: string, id: string) => request<{ deleted: boolean }>(scope, "DELETE", `/ai/packs/${encodeURIComponent(id)}`),
+  addPackFaq: (scope: string, id: string, faq: { q: string; a: string }) => request<{ added: boolean; faqs: number }>(scope, "POST", `/ai/packs/${encodeURIComponent(id)}/faqs`, faq),
+  /** Uses AI credits; sends nothing. */
+  testKnowledge: (scope: string, input: { question: string; packId?: string }) => request<KnowledgeTestResult>(scope, "POST", "/ai/test", input),
+  aiGaps: (scope: string, status = "OPEN", signal?: AbortSignal) => request<{ ready: boolean; items: AiGap[] }>(scope, "GET", "/ai/gaps", undefined, signal, { status }),
+  resolveAiGap: (scope: string, id: string, input: { action: "add" | "dismiss"; packId?: string; question?: string; answer?: string }) => request<{ status: string }>(scope, "POST", `/ai/gaps/${encodeURIComponent(id)}`, input),
+  /** Take the chat over from the AI (paused = true) or hand it back (false). */
+  setAiPaused: (scope: string, contactId: string, paused: boolean) => request<{ contactId: string; aiPaused: boolean }>(scope, "POST", `/ai/chats/${encodeURIComponent(contactId)}/${paused ? "takeover" : "handback"}`, {}),
+  /** A reply draft for the team member to check; sends nothing (uses AI credits). */
+  aiDraft: (scope: string, contactId: string) => request<AiDraft>(scope, "POST", `/ai/chats/${encodeURIComponent(contactId)}/draft`, {}),
   async ai(scope: string, input: AIRequest, signal?: AbortSignal): Promise<AIResult> {
     const result = await request<Omit<AIResult, "scope"> & { provider: "mock" | "openai" }>(scope, "POST", "/ai/suggestions", { task: input.task, prompt: input.prompt, tone: input.tone, language: input.language, contactId: input.targetContactId, includeContext: !!input.context, ...(input.context?.draft ? { context: { draft: input.context.draft } } : {}) }, signal);
     return { ...result, scope: input.scope };
   },
 };
-export interface CampaignReport { origin: "SIMULATED" | "META"; campaign: { id: string; name: string; kind: string; status: string; scheduledAt: string | null; activatedAt: string | null; completedAt: string | null; template: { name: string; category: string; language: string } | null }; funnel: { total: number; pending: number; sent: number; delivered: number; read: number; replied: number; clicked: number; failed: number; suppressed: number; cancelled: number }; rates: { delivery: number; read: number; reply: number; click: number; failure: number }; failureReasons: { code: string | null; reason: string; count: number }[]; buttons: { kind: "URL_CLICK" | "QUICK_REPLY"; label: string; events: number; contacts: number }[]; replyWindowDays: number }
+export interface CampaignReport { origin: "SIMULATED" | "META"; campaign: { id: string; name: string; kind: string; status: string; scheduledAt: string | null; activatedAt: string | null; completedAt: string | null; template: { name: string; category: string; language: string } | null }; funnel: { total: number; pending: number; sent: number; delivered: number; read: number; replied: number; clicked: number; failed: number; suppressed: number; cancelled: number }; rates: { delivery: number; read: number; reply: number; click: number; failure: number }; failureReasons: { code: string | null; reason: string; count: number; retryable?: boolean }[]; cost?: { currency: string; costMinor: number; billable: number; free: number; unpriced: number; byCategory: { category: string; billable: number; free: number; costMinor: number }[]; note: string }; buttons: { kind: "URL_CLICK" | "QUICK_REPLY"; label: string; events: number; contacts: number }[]; replyWindowDays: number }
+export interface KnowledgeFaq { q: string; a: string }
+export interface KnowledgePackInput { name: string; kind: "BRAND" | "EVENT"; parentId: string | null; status: "DRAFT" | "ACTIVE" | "ARCHIVED"; keywords: string[]; entryCodes: string[]; templateNames: string[]; facts: string; faqs: KnowledgeFaq[]; doNotSay: string; handoffMembershipId: string | null; activeUntil: string | null }
+export interface KnowledgePack extends Omit<KnowledgePackInput, "activeUntil"> { id: string; activeUntil: string | null; version: number; updatedAt: string; live?: boolean; expired?: boolean; openGaps?: number }
+export interface KnowledgePackList { ready: boolean; items: KnowledgePack[]; members: { id: string; name: string; role: string }[] }
+export interface KnowledgeTestResult { pack: { id: string; name: string } | null; signal: string; decision: { action: "reply" | "handoff"; text: string; reason: string; confidence?: "high" | "medium" | "low"; summary?: string; needsInfo?: string } | null; unsupported: string[]; menu: string | null; wouldSend?: boolean }
+export interface AiGap { id: string; contactId: string; contactName: string; question: string; summary: string; needsInfo: string; reason: string; packId: string | null; packName: string | null; createdAt: string; status: string }
+export interface AiDraft { text: string; action: "reply" | "handoff"; confidence: "high" | "medium" | "low" | null; needsInfo: string; pack: { id: string; name: string } | null; unsupported: string[] }
 export interface CampaignRecipientRow { contactId: string; name: string; phone: string; status: string; failureCode: string | null; failureReason: string; messageId: string | null; providerMessageId: string | null; lastStatusAt: string | null }
-export interface CampaignEstimate { origin: "SIMULATED" | "META"; recipients: number; category: string | null; available: boolean; currency: string | null; perMessageMinor: number | null; totalMinor: number | null; note: string }
+export interface CampaignEstimate { origin: "SIMULATED" | "META"; recipients: number; category: string | null; source?: "client" | "platform" | null; available: boolean; currency: string | null; perMessageMinor: number | null; totalMinor: number | null; note: string }
 export interface NativeWebhookEndpoint { id: string; url: string; events: string[]; active: boolean; lastSuccessAt: string | null; lastFailureAt: string | null; createdAt: string }
 export interface NativeDiagnostics { mode: "MOCK" | "META"; origin: "SIMULATED" | "META"; ready: boolean; checks: { key: string; ok: boolean; required: boolean; hint: string }[] }
 export interface NativeUsage { origin: "SIMULATED" | "META"; period: string; currency: string; budgetMinor: number; estimatedCostAvailable: boolean; payable: boolean; items: { category: string; currency: string; messages: number; simulatedCostMinor?: number | null; estimatedCostMinor: number; reconciledCostMinor: number | null }[]; statements: { id: string; period: string; currency: string; status: string; estimatedCostMinor: number; simulatedCostMinor?: number | null; reconciledCostMinor: number | null }[]; }

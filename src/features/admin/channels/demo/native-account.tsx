@@ -23,11 +23,19 @@ const message = (error: unknown) => (ApiError.isApiError(error) ? error.message 
 const select = "h-9 rounded-md border border-slate-200 px-2 text-sm";
 
 export interface AccountStatus { origin: string; subscribed: boolean; authorized: boolean; registered: boolean; displayPhone: string; quality: string }
-interface Profile { about: string; address: string; description: string; email: string; websites: string[]; vertical: string; profilePictureUrl: string | null; verticals: string[] }
+export interface Profile { about: string; address: string; description: string; email: string; websites: string[]; vertical: string; profilePictureUrl: string | null; verticals: string[] }
+const DEFAULT_ABOUT = "hey there! i am using whatsapp.";
+export function profileGap(profile: Pick<Profile, "about" | "description" | "vertical"> | undefined): string | null {
+  if (!profile) return "Loading";
+  const about = (profile.about ?? "").trim();
+  if (!about) return "About is empty.";
+  if (about.toLowerCase() === DEFAULT_ABOUT) return "About still shows WhatsApp’s default text (“Hey there! I am using WhatsApp.”). Write one line about the business and press Save Profile.";
+  if (!(profile.description ?? "").trim() && !profile.vertical) return "Add a description or choose a category.";
+  return null;
+}
 interface EmbeddedConfig { available: boolean; appId: string | null; configId: string | null; graphVersion: string }
 interface ContactOption { id: string; name: string; phone: string; consent: boolean; suppressed?: boolean }
 
-/** Blue ticks when an agent opens a chat, and "typing..." while they write (at most every 20 s). */
 export function useWhatsAppReadReceipts(scope: string, enabled: boolean, lastIncomingId: string | undefined) {
   const marked = useRef(new Set<string>());
   const typedAt = useRef(0);
@@ -134,8 +142,10 @@ export function BusinessProfile({ scope }: { scope: string }) {
   const set = (key: keyof Profile) => (event: { target: { value: string } }) => setDraft({ ...draft, [key]: event.target.value });
   if (profile.isError) return <p className="text-xs text-amber-700">{message(profile.error)}</p>;
   if (!profile.data) return <p className="text-xs text-slate-500">Loading business profile…</p>;
+  const gap = profileGap(profile.data);
   return (
     <div className="grid gap-2 sm:grid-cols-2">
+      <p className={`text-xs sm:col-span-2 ${gap ? "text-amber-700" : "text-emerald-700"}`}>{gap ? `Not finished: ${gap}` : "Saved on WhatsApp. Customers see this profile."}</p>
       <Field label="About (shown under the name, required)"><Input value={value.about} maxLength={139} onChange={set("about")} /></Field>
       <Field label="Category"><select className={select} value={value.vertical} onChange={set("vertical")}><option value="">Not set</option>{profile.data.verticals.map((v) => <option key={v} value={v}>{v.replace(/_/g, " ")}</option>)}</select></Field>
       <Field label="Description"><Input value={value.description} maxLength={512} onChange={set("description")} /></Field>
@@ -145,7 +155,8 @@ export function BusinessProfile({ scope }: { scope: string }) {
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
         {profile.data.profilePictureUrl && <img src={profile.data.profilePictureUrl} alt="WhatsApp profile" width={40} height={40} className="rounded-full border border-slate-200" />}
         <label className="text-xs font-semibold text-slate-600">Profile picture (JPG/PNG, square 640×640 works best) <input type="file" accept="image/jpeg,image/png" className="mt-1 block text-xs" disabled={photo.isPending} onChange={(event) => { const file = event.target.files?.[0]; if (file) photo.mutate(file); event.target.value = ""; }} /></label>
-        <Button type="button" className="ml-auto" onClick={() => save.mutate()} disabled={!draft || save.isPending}>Save Profile</Button>
+        <span className="ml-auto text-xs text-slate-500">{draft ? "Unsaved changes" : "Change a field to save"}</span>
+        <Button type="button" onClick={() => save.mutate()} disabled={!draft || save.isPending}>{save.isPending ? "Saving…" : "Save Profile"}</Button>
       </div>
     </div>
   );

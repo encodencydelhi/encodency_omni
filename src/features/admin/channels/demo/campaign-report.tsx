@@ -78,7 +78,15 @@ function CampaignReport({ scope, id }: { scope: string; id: string }) {
               <div className="mt-3"><DataTable headers={["Button", "Type", "Taps", "People"]} rows={data.buttons.map((item) => [item.label || "—", item.kind === "URL_CLICK" ? "Link Click" : "Quick Reply", item.events, item.contacts])} /></div>
             )}
             {!!data.failureReasons.length && (
-              <div className="mt-3"><DataTable headers={["Failure Reason", "Code", "Messages"]} rows={data.failureReasons.map((item) => [item.reason, item.code ?? "—", item.count])} /></div>
+              <div className="mt-3"><DataTable headers={["Failure Reason", "Code", "Messages", "Can Retry"]} rows={data.failureReasons.map((item) => [item.reason, item.code ?? "—", item.count, item.retryable === false ? "No" : "Yes"])} /></div>
+            )}
+            {data.cost && (
+              <div className="mt-3 rounded border border-slate-200 bg-slate-50 p-3 text-xs">
+                <p className="text-sm font-semibold text-slate-800">Cost So Far: {formatCurrency(data.cost.costMinor, data.cost.currency)}{data.cost.unpriced ? " *" : ""}</p>
+                <p className="mt-0.5 text-slate-600">{data.cost.billable} Billable · {data.cost.free} Free{funnel?.delivered && data.cost.costMinor ? ` · ${formatCurrency(Math.round(data.cost.costMinor / funnel.delivered), data.cost.currency)} Per Delivered Message` : ""}{funnel?.replied && data.cost.costMinor ? ` · ${formatCurrency(Math.round(data.cost.costMinor / funnel.replied), data.cost.currency)} Per Reply` : ""}</p>
+                {data.cost.byCategory.length > 1 && <p className="mt-0.5 text-slate-500">{data.cost.byCategory.map((row) => `${row.category}: ${formatCurrency(row.costMinor, data.cost!.currency)} (${row.billable} billable)`).join(" · ")}</p>}
+                <p className="mt-1 text-[10px] text-slate-500">{data.cost.unpriced ? `* ${data.cost.unpriced} billable messages have no rate yet. ` : ""}{data.cost.note}</p>
+              </div>
             )}
           </Panel>
 

@@ -158,3 +158,29 @@ export function editorHref(kind: "templates" | "campaigns", id?: string): string
 export function workspaceHref(section: "Templates" | "Campaigns"): string {
   return `/admin/whatsapp?${new URLSearchParams({ section }).toString()}`;
 }
+
+/** "ihex_f26_stall_invite_en_v1" -> "IHEX F26 · Stall Invite · 17 Dec": brand codes and event codes upper case, language and version dropped. */
+/** Meta's template rejection codes in plain words; unknown codes are shown as Meta sent them. */
+const REJECTION_TEXT: Record<string, string> = {
+  INVALID_FORMAT: "The format breaks Meta's rules: for example a variable at the very start or end, variables next to each other, wrong {{1}} numbering, or a link or text style Meta does not allow.",
+  INCORRECT_CATEGORY: "The category does not match the text. Meta treats anything that promotes, invites, asks for money or is not about one specific transaction the customer started as Marketing, not Utility.",
+  TAG_CONTENT_MISMATCH: "The category does not match the text. Meta treats anything that promotes, invites, asks for money or is not about one specific transaction the customer started as Marketing, not Utility.",
+  ABUSIVE_CONTENT: "Meta found content against its WhatsApp policies (for example threatening, misleading or prohibited content).",
+  SCAM: "Meta thinks the message could mislead people (for example unclear links or asking for money or details).",
+  INVALID_PARAMETERS: "A variable or its sample value is wrong or missing.",
+  PROMOTIONAL: "The text is promotional, so it must be a Marketing template.",
+};
+export function rejectionText(reason: string | null | undefined): string {
+  const code = String(reason ?? "").trim();
+  if (!code || code.toUpperCase() === "NONE") return "Meta did not give a reason. Check the category and the text, then create a new draft.";
+  return REJECTION_TEXT[code.toUpperCase()] ?? `Meta's reason: ${code}`;
+}
+
+export function suggestCampaignName(templateName: string, at = new Date()) {
+  const parts = templateName.toLowerCase().split(/[_\s]+/).filter(Boolean).filter(p => !/^v\d+$/.test(p));
+  if (parts.length > 1 && /^(en|hi|mr|gu|ta|te|kn|bn|es|ar|fr|en_us)$/.test(parts[parts.length - 1]!)) parts.pop();
+  const code = (p: string, i: number) => /\d/.test(p) || (i === 0 && p.length <= 5) ? p.toUpperCase() : p.charAt(0).toUpperCase() + p.slice(1);
+  const words = parts.map(code), split = words.findIndex((w, i) => i > 0 && !/\d/.test(w) && w !== w.toUpperCase());
+  const head = split > 0 ? words.slice(0, split).join(" ") : words.join(" "), rest = split > 0 ? words.slice(split).join(" ") : "";
+  return [head, rest, at.toLocaleDateString("en-IN", { day: "numeric", month: "short" })].filter(Boolean).join(" · ").slice(0, 100);
+}
