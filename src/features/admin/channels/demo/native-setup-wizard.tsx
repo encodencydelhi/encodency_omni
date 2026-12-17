@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useCreationWorkspace } from "./creation-session";
-import { newId } from "./mock-service";
+import { newId, type Template } from "./mock-service";
+import { templateKeys } from "./creation-model";
 import { nativeWhatsAppApi } from "./native-api";
 import { BusinessProfile, EmbeddedSignup, accountCall, type AccountStatus } from "./native-account";
 import { useWorkspaceAccess } from "./workspace-access";
@@ -173,15 +174,18 @@ function IncomingStep({ scope, status, error, configured, onDone }: { scope: str
   );
 }
 
-/** Values for {{1}}, {{2}}...: the template's approved example values, with {{1}} set to the contact's name. Meta rejects a send with a missing variable. */
-function testParameters(template: { variables?: Record<string, string> } | undefined, name?: string): Record<string, string> {
-  const values = { ...(template?.variables ?? {}) };
-  if ("1" in values && name) values["1"] = name;
-  return values;
+/**
+ * Exactly the values the template needs ({{0}} header, {{1}}.. body / URL button, coupon), from its approved example
+ * values, with {{1}} set to the contact's name. The server refuses missing or extra values.
+ */
+function testParameters(template: Template | undefined, name?: string): Record<string, string> {
+  if (!template) return {};
+  const examples = template.variables ?? {};
+  return Object.fromEntries(templateKeys(template).map((key) => [key, key === "1" && name ? name : examples[key]?.trim() || (key === "coupon" ? "TEST10" : "Test")]));
 }
 
 function ActivateStep({ approved, contacts, readiness, active, revision, canSend, action, update }: {
-  approved: Array<{ id: string; name: string; variables?: Record<string, string> }>; contacts: Array<{ id: string; name: string; phone: string; consent: boolean }>; readiness: Record<string, unknown>; active: boolean; revision?: number; canSend: boolean;
+  approved: Template[]; contacts: Array<{ id: string; name: string; phone: string; consent: boolean }>; readiness: Record<string, unknown>; active: boolean; revision?: number; canSend: boolean;
   action: (path: string, body?: unknown) => Promise<boolean>; update: ReturnType<typeof useCreationWorkspace>["update"];
 }) {
   const [templateId, setTemplateId] = useState(""), [contactId, setContactId] = useState("");
