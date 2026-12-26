@@ -1,5 +1,5 @@
 import { apiClient } from "@/lib/api/client";
-import { metaScopeHeaders } from "./meta-scope";
+import { metaClientHeaders, metaScopeHeaders } from "./meta-scope";
 
 /**
  * Read-only Facebook Page / Instagram Business surface
@@ -159,35 +159,35 @@ const commentsBase = (platform: SocialPlatform, accountId: string) => `${BASE}/$
 
 export const metaCommentsApi = {
   threads(companyId: string, platform: SocialPlatform, accountId: string, signal?: AbortSignal): Promise<SocialThreads> {
-    return apiClient.request<SocialThreads>({ method: "GET", path: commentsBase(platform, accountId), headers: metaScopeHeaders(companyId), signal });
+    return apiClient.request<SocialThreads>({ method: "GET", path: commentsBase(platform, accountId), headers: metaClientHeaders(companyId), signal });
   },
   reply(companyId: string, platform: SocialPlatform, accountId: string, body: { targetId: string; targetType: "post" | "comment"; text: string }) {
-    return apiClient.request<{ id: string | null }>({ method: "POST", path: `${commentsBase(platform, accountId)}/reply`, headers: metaScopeHeaders(companyId), body });
+    return apiClient.request<{ id: string | null }>({ method: "POST", path: `${commentsBase(platform, accountId)}/reply`, headers: metaClientHeaders(companyId), body });
   },
   hide(companyId: string, platform: SocialPlatform, accountId: string, commentId: string, hidden: boolean) {
-    return apiClient.request<{ hidden: boolean }>({ method: "POST", path: `${commentsBase(platform, accountId)}/hide`, headers: metaScopeHeaders(companyId), body: { commentId, hidden } });
+    return apiClient.request<{ hidden: boolean }>({ method: "POST", path: `${commentsBase(platform, accountId)}/hide`, headers: metaClientHeaders(companyId), body: { commentId, hidden } });
   },
   remove(companyId: string, platform: SocialPlatform, accountId: string, commentId: string) {
-    return apiClient.request<{ deleted: boolean }>({ method: "POST", path: `${commentsBase(platform, accountId)}/delete`, headers: metaScopeHeaders(companyId), body: { commentId } });
+    return apiClient.request<{ deleted: boolean }>({ method: "POST", path: `${commentsBase(platform, accountId)}/delete`, headers: metaClientHeaders(companyId), body: { commentId } });
   },
   like(companyId: string, accountId: string, targetId: string, liked: boolean) {
-    return apiClient.request<{ liked: boolean }>({ method: "POST", path: `${commentsBase("facebook", accountId)}/like`, headers: metaScopeHeaders(companyId), body: { targetId, liked } });
+    return apiClient.request<{ liked: boolean }>({ method: "POST", path: `${commentsBase("facebook", accountId)}/like`, headers: metaClientHeaders(companyId), body: { targetId, liked } });
   },
   suggest(companyId: string, platform: SocialPlatform, accountId: string, body: { task: "reply" | "comment" | "improve"; postId: string; commentId?: string; draft?: string; mode?: string; tone?: string; language?: string; instruction?: string }) {
-    return apiClient.request<SocialAiSuggestion>({ method: "POST", path: `${commentsBase(platform, accountId)}/ai`, headers: metaScopeHeaders(companyId), body });
+    return apiClient.request<SocialAiSuggestion>({ method: "POST", path: `${commentsBase(platform, accountId)}/ai`, headers: metaClientHeaders(companyId), body });
   },
   /** Posts by others that tag the account (and visitor posts on a Facebook Page). */
   mentions(companyId: string, platform: SocialPlatform, accountId: string, signal?: AbortSignal): Promise<SocialMentions> {
-    return apiClient.request<SocialMentions>({ method: "GET", path: `${BASE}/${platform}/${encodeURIComponent(accountId)}/mentions`, headers: metaScopeHeaders(companyId), signal });
+    return apiClient.request<SocialMentions>({ method: "GET", path: `${BASE}/${platform}/${encodeURIComponent(accountId)}/mentions`, headers: metaClientHeaders(companyId), signal });
   },
   mentionAi(companyId: string, platform: SocialPlatform, accountId: string, body: { mentionId: string; tone?: string; language?: string; instruction?: string }) {
-    return apiClient.request<MentionAiSuggestion>({ method: "POST", path: `${BASE}/${platform}/${encodeURIComponent(accountId)}/mentions/ai`, headers: metaScopeHeaders(companyId), body });
+    return apiClient.request<MentionAiSuggestion>({ method: "POST", path: `${BASE}/${platform}/${encodeURIComponent(accountId)}/mentions/ai`, headers: metaClientHeaders(companyId), body });
   },
   mentionReply(companyId: string, platform: SocialPlatform, accountId: string, body: { mentionId: string; text: string }) {
-    return apiClient.request<{ id: string | null }>({ method: "POST", path: `${BASE}/${platform}/${encodeURIComponent(accountId)}/mentions/reply`, headers: metaScopeHeaders(companyId), body });
+    return apiClient.request<{ id: string | null }>({ method: "POST", path: `${BASE}/${platform}/${encodeURIComponent(accountId)}/mentions/reply`, headers: metaClientHeaders(companyId), body });
   },
   lead(companyId: string, platform: SocialPlatform, accountId: string, postId: string, commentId: string) {
-    return apiClient.request<{ leadId: string; name: string; created: boolean; insight: { interest: string; score: number; nextStep: string } | null }>({ method: "POST", path: `${commentsBase(platform, accountId)}/lead`, headers: metaScopeHeaders(companyId), body: { postId, commentId } });
+    return apiClient.request<{ leadId: string; name: string; created: boolean; insight: { interest: string; score: number; nextStep: string } | null }>({ method: "POST", path: `${commentsBase(platform, accountId)}/lead`, headers: metaClientHeaders(companyId), body: { postId, commentId } });
   },
 };
 

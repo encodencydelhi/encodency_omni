@@ -77,6 +77,16 @@ export const HARNESS_ROUTES_META: Record<
 };
 
 export const tenancyHarnessService = {
+  async runCheck(route: HarnessRouteKey, headers?: { companyId?: string; clientId?: string }, signal?: AbortSignal): Promise<HarnessCheckResult> {
+    const meta = HARNESS_ROUTES_META[route];
+    const start = performance.now();
+    try {
+      const response = await this.testRoute(route, headers, signal);
+      return { route, ...meta, success: true, status: 200, durationMs: Math.round(performance.now() - start), tenantContext: response.tenantContext };
+    } catch (error) {
+      return { route, ...meta, success: false, status: ApiError.isApiError(error) ? error.status : 0, durationMs: Math.round(performance.now() - start), error: error instanceof Error ? error.message : "Failed to execute harness check" };
+    }
+  },
   /**
    * Directly queries one of the 6 backend manual tenancy verification harness routes.
    * `skipSessionExpiry: true` is always passed so 401/403 responses during negative

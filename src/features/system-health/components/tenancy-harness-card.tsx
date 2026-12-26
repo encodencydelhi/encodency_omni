@@ -54,44 +54,12 @@ export function TenancyHarnessCard() {
 
   async function handleRunSingle(route: HarnessRouteKey) {
     setSingleRunning(route);
-    const meta = HARNESS_ROUTES_META[route];
-    const start = Date.now();
     try {
-      const headers = {
+      const result = await tenancyHarnessService.runCheck(route, {
         companyId: companyId.trim() || undefined,
         clientId: clientId.trim() || undefined,
-      };
-      const response = await tenancyHarnessService.testRoute(route, headers);
-      setResults((prev) => ({
-        ...prev,
-        [route]: {
-          route,
-          path: meta.path,
-          description: meta.description,
-          scope: meta.scope,
-          requiredCapability: meta.requiredCapability,
-          success: true,
-          status: 200,
-          durationMs: Date.now() - start,
-          tenantContext: response.tenantContext,
-        },
-      }));
-    } catch (err: unknown) {
-      const errorObj = err as { status?: number; message?: string };
-      setResults((prev) => ({
-        ...prev,
-        [route]: {
-          route,
-          path: meta.path,
-          description: meta.description,
-          scope: meta.scope,
-          requiredCapability: meta.requiredCapability,
-          success: false,
-          status: errorObj.status ?? 0,
-          durationMs: Date.now() - start,
-          error: errorObj.message || "Failed to execute harness check",
-        },
-      }));
+      });
+      setResults((prev) => ({ ...prev, [route]: result }));
     } finally {
       setSingleRunning(null);
     }

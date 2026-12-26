@@ -65,11 +65,12 @@ export function JobDetailPage() {
   const [workflowData, setWorkflowData] = useState<null | { id: string; name: string; jobIds: string[]; completionPolicy: string; currentStatus: string; relatedResourceType: string; relatedResourceId: string; relatedResourceName: string }>(null);
 
   useEffect(() => {
-    if (job?.workflowId) {
-      jobsQueuesRepository.getWorkflowById(job.workflowId).then(setWorkflowData);
-    } else {
-      setWorkflowData(null);
-    }
+    let active = true;
+    Promise.resolve().then(async () => {
+      const workflow = job?.workflowId ? await jobsQueuesRepository.getWorkflowById(job.workflowId) : null;
+      if (active) setWorkflowData(workflow);
+    });
+    return () => { active = false; };
   }, [job?.workflowId]);
 
   if (!jobId) {

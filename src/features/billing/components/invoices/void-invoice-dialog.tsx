@@ -4,6 +4,9 @@
  */
 
 "use client";
+import { useRef } from "react";
+
+import { errorMessage } from "@/lib/utils/error-message";
 
 import { useState } from "react";
 import {
@@ -29,7 +32,6 @@ interface VoidInvoiceDialogProps {
   onConfirmVoid: (invoiceId: string, reason: string) => void | Promise<void>;
 }
 
-let voidInFlight = false;
 
 export function VoidInvoiceDialog({
   invoice,
@@ -37,6 +39,7 @@ export function VoidInvoiceDialog({
   onClose,
   onConfirmVoid,
 }: VoidInvoiceDialogProps) {
+  const voidInFlight = useRef(false);
   const [reason, setReason] = useState<string>("");
 
   if (!invoice) return null;
@@ -48,16 +51,16 @@ export function VoidInvoiceDialog({
       toast.error("Please Provide A cancellation/void Reason");
       return;
     }
-    if (voidInFlight) return;
-    voidInFlight = true;
+    if (voidInFlight.current) return;
+    voidInFlight.current = true;
     try {
       await onConfirmVoid(invoice.id, reason.trim());
       toast.success(`Invoice ${invoice.number} voided successfully`);
       onClose();
-    } catch (err: any) {
-      toast.error(err.message || "Failed To Void Invoice");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed To Void Invoice"));
     } finally {
-      voidInFlight = false;
+      voidInFlight.current = false;
     }
   };
 

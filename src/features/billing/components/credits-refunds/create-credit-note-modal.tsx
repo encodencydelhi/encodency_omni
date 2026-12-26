@@ -5,7 +5,9 @@
 
 "use client";
 
-import { useState } from "react";
+import { errorMessage } from "@/lib/utils/error-message";
+
+import { useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -30,13 +32,15 @@ interface CreateCreditNoteModalProps {
   onSuccess?: () => void;
 }
 
-let handleSubmitInFlight = false;
+
 
 export function CreateCreditNoteModal({
-  isOpen,
+
+isOpen,
   onClose,
   onSuccess,
 }: CreateCreditNoteModalProps) {
+  const handleSubmitInFlight = useRef(false);
   const { invoices } = useInvoices();
   const { createCreditNote } = useCreditsAndRefunds();
 
@@ -51,8 +55,8 @@ export function CreateCreditNoteModal({
   const selectedInvoice = invoices.find((i) => i.id === selectedInvoiceId) ?? eligibleInvoices[0];
 
   const handleSubmit = async () => {
-    if (handleSubmitInFlight) return;
-    handleSubmitInFlight = true;
+    if (handleSubmitInFlight.current) return;
+    handleSubmitInFlight.current = true;
     try {
       if (!selectedInvoice) {
         toast.error("Please Select An Eligible Invoice");
@@ -84,11 +88,11 @@ export function CreateCreditNoteModal({
       setReason("");
       onClose();
       if (onSuccess) onSuccess();
-    } catch (err: any) {
-      toast.error(err.message || "Failed To Create Credit Note");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed To Create Credit Note"));
     }
     finally {
-      handleSubmitInFlight = false;
+      handleSubmitInFlight.current = false;
     }
   };
 
@@ -154,7 +158,7 @@ export function CreateCreditNoteModal({
 
             <div className="space-y-1.5">
               <Label className="text-xs font-medium text-foreground">Disposition</Label>
-              <Select value={disposition} onValueChange={(val: any) => setDisposition(val)}>
+              <Select value={disposition} onValueChange={(val) => setDisposition(val as typeof disposition)}>
                 <SelectTrigger className="h-8 text-xs rounded-sm bg-background border-border">
                   <SelectValue />
                 </SelectTrigger>

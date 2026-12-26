@@ -3,16 +3,26 @@ import { ApiError } from "@/types/api";
 import type { ClientsRepository, LifecycleAction } from "./repository";
 import type { ClientListQuery, ClientListResult, ClientSummary, ClientWebsite, CreateClientInput, UpdateClientInput, BulkResult, ClientCompanySlot, ClientCreationCompany, EligibleMember, MutationActor, ClientTeamData, ClientAssignmentView, ClientOverviewData, ClientChannelsData, ClientWebsiteData, ClientActivityData, ClientActivityFilter, ClientSettingsData, ClientPortfolio, ClientFacets, ClientAccessLevel, OnboardingStepKey } from "./types";
 import type { OrganisationRole } from "@/types/domain/user";
-import type { CompanyClient } from "@/features/companies/data/types";
+import type { CompanyClient, StaffRef } from "@/features/companies/data/types";
 import { unavailableClientsProvider } from "./unavailable-provider";
 import { toListQuery } from "@/lib/api/transport";
 import { getStoredCompanyId } from "@/lib/api/tenancy-storage";
 import { ensureBundle, writeBundle } from "@/features/companies/data/mock/store";
-import { clientsApi, type ClientRecord } from "@/features/admin/projects/live/clients-api";
-import { superAdminCompaniesApi } from "@/features/companies/live/super-admin-companies-api";
+import { clientsApi, type ClientRecord, type ClientMemberSummary } from "@/features/admin/projects/live/clients-api";
+import { superAdminCompaniesApi, type SuperAdminCompanyRecord } from "@/features/companies/live/super-admin-companies-api";
 
 function getCompanyIdHeader(): string {
   return getStoredCompanyId();
+}
+
+function staffRole(value?: string): StaffRef["role"] {
+  switch (value?.toLowerCase()) {
+    case "super_admin": return "super_admin";
+    case "technical_admin": return "technical_admin";
+    case "finance": return "finance";
+    case "operations": return "operations";
+    default: return "support";
+  }
 }
 
 function isSuperAdminRoute(): boolean {
@@ -86,11 +96,11 @@ export function normalizeLanguageCode(lang?: string | null): string | undefined 
 }
 
 /** Converts backend ClientRecord into the full ClientSummary structure expected by the UI. */
-function toClientSummary(raw: any, companyInfo?: { id: string; name: string }): ClientSummary {
+function toClientSummary(raw: (Partial<ClientRecord> & {id: string; name: string}) | ClientSummary, companyInfo?: { id: string; name: string }): ClientSummary {
   if (!raw) {
     throw new ApiError({ code: "NOT_FOUND", message: "Client not found", status: 404 });
   }
-  if (raw.client && raw.company) {
+  if ("client" in raw && "company" in raw) {
     return raw as ClientSummary;
   }
   const id: string = raw.id ?? "";
@@ -99,7 +109,7 @@ function toClientSummary(raw: any, companyInfo?: { id: string; name: string }): 
   const website: string = raw.website ?? "";
   const targetAudience: string = raw.targetAudience ?? raw.description ?? "";
   const companyId: string = raw.companyId ?? companyInfo?.id ?? getCompanyIdHeader();
-  const companyName: string = companyInfo?.name ?? raw.companyName ?? "Workspace Company";
+  const companyName: string = companyInfo?.name ?? "Workspace Company";
   const createdAt: string = raw.createdAt ?? new Date().toISOString();
   const updatedAt: string = raw.updatedAt ?? createdAt;
 
@@ -168,7 +178,7 @@ function toClientSummary(raw: any, companyInfo?: { id: string; name: string }): 
       reportingPeriod: "30d",
       createdBy: "System",
       revision: raw.revision ?? 1,
-    } as any,
+    },
     websites: websiteObj ? [websiteObj] : [],
     primaryWebsite: websiteObj,
     workspace: "active",
@@ -217,7 +227,7 @@ function toClientSummary(raw: any, companyInfo?: { id: string; name: string }): 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** Maps GET /clients/:id/members rows into the assignment view the UI renders. */
-function toAssignmentView(m: any): ClientAssignmentView {
+function toAssignmentView(m: ClientMemberSummary): ClientAssignmentView {
   const roleLower = (m.systemRole || "").toLowerCase();
   const companyRole: OrganisationRole =
     roleLower === "owner" ? "owner" :
@@ -340,7 +350,7 @@ export function createApiClientsProvider(fallback: ClientsRepository): ClientsRe
       // If a specific company is selected with a valid UUID
       if (companyId && UUID_PATTERN.test(companyId)) {
         try {
-          const rawClients = await apiClient.request<any[]>({
+          const rawClients = await apiClient.request<ClientRecord[]>({
             method: "GET",
             path: "/clients",
             query: toListQuery(query),
@@ -434,7 +444,7 @@ export function createApiClientsProvider(fallback: ClientsRepository): ClientsRe
         ? input.leadMembershipId
         : (input.leadUserId !== undefined ? input.leadUserId : undefined);
 
-      const payload: Record<string, any> = {
+      const payload: Record<string, unknown> = {
         name,
         ...(displayName ? { displayName } : {}),
         ...(industry ? { industry } : {}),
@@ -450,7 +460,7 @@ export function createApiClientsProvider(fallback: ClientsRepository): ClientsRe
       };
 
       try {
-        const created = await apiClient.request<any>({
+        const created = await apiClient.request<ClientRecord>({
           method: "POST",
           path: "/clients",
           body: payload,
@@ -480,12 +490,12 @@ export function createApiClientsProvider(fallback: ClientsRepository): ClientsRe
     async listCreationCompanies(): Promise<ClientCreationCompany[]> {
       const fallbackCompanies = await fallback.listCreationCompanies();
       try {
-        const response = await apiClient.request<any>({
+        const response = await apiClient.request<{items: SuperAdminCompanyRecord[]}>({
           method: "GET",
           path: "/super-admin/companies",
           query: { page: 1, limit: 100, status: "ACTIVE" },
         });
-        const items: any[] = response.items ?? [];
+        const items: SuperAdminCompanyRecord[] = response.items ?? [];
         // Plan + limit per company come from the billing service — never from client-side constants.
         const subscriptionByCompany = new Map<string, unknown>();
         try {
@@ -574,7 +584,7 @@ export function createApiClientsProvider(fallback: ClientsRepository): ClientsRe
           }> = [];
 
           try {
-            const teamRes = await apiClient.request<any[]>({
+            const teamRes = await apiClient.request<typeof rawCompanyMembers>({
               method: "GET",
               path: "/team/members",
               headers: { "x-company-id": companyId },
@@ -583,7 +593,7 @@ export function createApiClientsProvider(fallback: ClientsRepository): ClientsRe
               rawCompanyMembers = teamRes;
             }
           } catch {
-            const detail = await apiClient.request<any>({
+            const detail = await apiClient.request<{members: typeof rawCompanyMembers}>({
               method: "GET",
               path: `/super-admin/companies/${encodeURIComponent(companyId)}`,
             });
@@ -607,7 +617,7 @@ export function createApiClientsProvider(fallback: ClientsRepository): ClientsRe
               const email = m.email || m.user?.email || "";
               const name = m.user?.name || email.split("@")[0] || "Member";
               const sysRole = (m.systemRole || "").toLowerCase();
-              const role = (sysRole === "owner" ? "owner" : sysRole === "admin" ? "admin" : "member") as any;
+              const role: OrganisationRole = sysRole === "owner" ? "owner" : sysRole === "admin" ? "admin" : sysRole === "manager" ? "marketing_manager" : "viewer";
               // GET /team/members returns `id`; the super-admin company detail returns `membershipId`.
               const membershipId = m.membershipId ?? m.id ?? "";
               return {
@@ -704,16 +714,16 @@ export function createApiClientsProvider(fallback: ClientsRepository): ClientsRe
       // The Platform Internal Reviewer dropdown lists platform staff, which only Super Admin pages may read; company users never call /super-admin/staff.
       if (isSuperAdminRoute() && (!settings.staff || settings.staff.length === 0)) {
         try {
-          const staffRes = await apiClient.request<any[]>({ method: "GET", path: "/super-admin/staff" });
+          const staffRes = await apiClient.request<Array<{id: string; userId?: string; name?: string; email?: string; status?: string; platformRole?: string; department?: string; avatarUrl?: string; user?: {name?: string; email?: string; avatarAsset?: {secureUrl?: string}}}>>({ method: "GET", path: "/super-admin/staff" });
           if (Array.isArray(staffRes)) {
             settings = {
               ...settings,
               staff: staffRes.map((s) => ({
-                id: s.id || s.userId,
+                id: s.id || s.userId || "",
                 name: s.name || s.user?.name || s.user?.email || "Staff member",
                 email: s.email || s.user?.email || "",
-                status: (s.status?.toLowerCase() as any) ?? "active",
-                role: s.platformRole?.toLowerCase() ?? "support",
+                status: s.status?.toLowerCase() === "suspended" ? "suspended" : s.status?.toLowerCase() === "invited" ? "invited" : "active",
+                role: staffRole(s.platformRole),
                 department: s.department || "Operations",
                 avatarUrl: s.avatarUrl ?? s.user?.avatarAsset?.secureUrl ?? null,
               })),
@@ -781,7 +791,7 @@ export function createApiClientsProvider(fallback: ClientsRepository): ClientsRe
       return toClientSummary(updated);
     },
 
-    async assignMember(clientId: string, input: { membershipId: string; level: any }, actor: MutationActor): Promise<ClientSummary> {
+    async assignMember(clientId: string, input: { membershipId: string; level: ClientAccessLevel }, actor: MutationActor): Promise<ClientSummary> {
       const companyId = await companyIdFor(clientId);
       if (!companyId || !UUID_PATTERN.test(companyId) || !UUID_PATTERN.test(clientId)) {
         return unavailableClientsProvider.assignMember(clientId, input, actor);

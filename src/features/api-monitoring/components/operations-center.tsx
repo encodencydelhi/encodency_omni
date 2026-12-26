@@ -202,7 +202,7 @@ function Requests({ snapshot, rows, onPreview, environment, range, hours, servic
   });
 
   const filtered = rows.filter((row) => (status === "all" || (status === "5xx" ? row.statusCode >= 500 : status === "429" ? row.statusCode === 429 : status === "4xx" ? row.statusCode >= 400 && row.statusCode < 500 : row.statusCode < 300)) && `${row.requestId} ${row.path} ${row.companyName ?? ""}`.toLowerCase().includes(query.toLowerCase()));
-  
+
   const displayRows = isLive && liveData ? liveData.items : filtered.slice((page - 1) * limit, page * limit);
   const totalPages = isLive && liveData ? liveData.totalPages : Math.ceil(filtered.length / limit);
 
@@ -354,11 +354,16 @@ export function ApiMonitoringOperationsCenter({ page = "overview", serviceId: se
   const [serviceId, setServiceId] = useState(search.get("service") || "all");
   const { snapshot, loading, isLive, error } = useLiveApiMonitoringSnapshot(environment, range, customHours, serviceId);
   const [config, setConfig] = useState<ApiMonitoringConfig | null>(snapshot?.config ?? null);
-  useEffect(() => {
+  const [previousConfig, setPreviousConfig] = useState<readonly unknown[] | null>(null);
+  const nextConfig = [snapshot?.config];
+  if (previousConfig === null || nextConfig.some((value, index) => !Object.is(value, previousConfig[index]))) {
+    setPreviousConfig(nextConfig);
+
     if (snapshot?.config) {
       setConfig(snapshot.config);
     }
-  }, [snapshot?.config]);
+
+  }
   const [servicePreview, setServicePreview] = useState<ApiService | null>(null);
   const [requestPreview, setRequestPreview] = useState<ApiRequest | null>(null);
 

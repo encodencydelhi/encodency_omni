@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { BarChart3, ArrowUp } from "lucide-react";
+import type { BarChart3} from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { STAT_COLORS, statColorForTone, type StatColor } from "@/components/shared/stat-color";
 

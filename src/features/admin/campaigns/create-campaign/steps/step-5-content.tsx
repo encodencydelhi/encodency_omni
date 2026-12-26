@@ -95,8 +95,12 @@ export function StepContent({
   const [waError, setWaError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    if (!companyId || !effectiveClientId) return;
     let active = true;
+    async function load() {
+      await Promise.resolve();
+      if (!active) return;
+
+    if (!companyId || !effectiveClientId) return;
     setLoadingWhatsApp(true);
     setWaError(null);
 
@@ -126,7 +130,8 @@ export function StepContent({
       .finally(() => {
         if (active) setLoadingWhatsApp(false);
       });
-
+    }
+    void load();
     return () => {
       active = false;
     };

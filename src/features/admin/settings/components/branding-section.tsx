@@ -13,7 +13,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { BrandingSettings } from "../settings-data/types";
+import type { BrandingSettings } from "../settings-data/types";
 import { useSettingsCapability } from "../settings-data/capability-provider";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import { getStoredCompanyId } from "@/lib/api/tenancy-storage";

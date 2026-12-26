@@ -1,9 +1,10 @@
 "use client";
+import { errorMessage } from "@/lib/utils/error-message";
 
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { AllSettingsState, SettingsSectionId, NotificationChannel } from "./types";
+import type { AllSettingsState, SettingsSectionId, NotificationChannel } from "./types";
 import { SettingsRepository } from "./repository";
 import { describeOrganizationError, isRevisionConflict } from "../live/organization-api";
 import { BRANDING_CHANGE_EVENT } from "@/features/admin/shell/admin-context";
@@ -39,11 +40,16 @@ export function useSettings() {
   const [activeSection, setActiveSection] = useState<SettingsSectionId>(initialSection);
 
   // Sync with URL query parameter changes
-  useEffect(() => {
+  const [previousQuerySection, setPreviousQuerySection] = useState<readonly unknown[] | null>(null);
+  const nextQuerySection = [querySection, activeSection];
+  if (previousQuerySection === null || nextQuerySection.some((value, index) => !Object.is(value, previousQuerySection[index]))) {
+    setPreviousQuerySection(nextQuerySection);
+
     if (querySection && VALID_SECTIONS.includes(querySection) && querySection !== activeSection) {
       setActiveSection(querySection);
     }
-  }, [querySection, activeSection]);
+
+  }
 
   const changeSection = useCallback((target: SettingsSectionId) => {
     setActiveSection(target);
@@ -68,16 +74,18 @@ export function useSettings() {
       const data = await SettingsRepository.getSettings();
       setSavedState(JSON.parse(JSON.stringify(data)));
       setDraftState(JSON.parse(JSON.stringify(data)));
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to load settings:", err);
-      setError(err?.message || "Unable to load organization settings.");
+      setError(errorMessage(err, "Unable to load organization settings."));
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchSettings();
+    let active = true;
+    void Promise.resolve().then(() => { if (active) return fetchSettings(); });
+    return () => { active = false; };
   }, [fetchSettings]);
 
   // Dirty detection per section
@@ -172,7 +180,7 @@ export function useSettings() {
         if (!prev) return null;
         return {
           ...prev,
-          [secKey]: JSON.parse(JSON.stringify((savedState as any)[secKey])),
+          [secKey]: JSON.parse(JSON.stringify(savedState[secKey])),
         };
       });
     }
@@ -386,8 +394,8 @@ export function useSettings() {
       setDraftState((prev) => (prev ? { ...prev, preferences: resetVals } : null));
       setSavedState((prev) => (prev ? { ...prev, preferences: resetVals } : null));
       toast.success("Workspace preferences reset to default.");
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to reset preferences.");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed to reset preferences."));
     }
   };
 
@@ -396,8 +404,8 @@ export function useSettings() {
       await SettingsRepository.transferOwnership(newOwnerName, newOwnerEmail);
       await fetchSettings();
       toast.success(`Organization ownership transferred to ${newOwnerName}.`);
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to transfer ownership.");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed to transfer ownership."));
       throw err;
     }
   };
@@ -406,8 +414,8 @@ export function useSettings() {
     try {
       await SettingsRepository.deactivateOrganization();
       toast.warning("Organization scheduled for deactivation.");
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to deactivate organization.");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed to deactivate organization."));
     }
   };
 
@@ -418,8 +426,8 @@ export function useSettings() {
       setTimeout(() => {
         window.location.href = "/login";
       }, 1500);
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to delete organization.");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed to delete organization."));
     }
   };
 

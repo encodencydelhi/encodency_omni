@@ -81,92 +81,92 @@ function get<T>(clientId: string, section: string, query?: Record<string, string
 export class LiveWebsiteProvider implements WebsiteDataProvider {
   readonly id = 'live' as const;
 
-  getTarget = (id: string) => get<any>(id, 'target');
-  getCapabilities = (id: string) => get<any>(id, 'capabilities');
-  getSummary = (id: string) => get<any>(id, 'summary');
-  getTrend = (id: string, days: 7 | 30 | 90) => get<any>(id, 'trend', { days: String(days) });
-  getTechnologies = (id: string) => get<any>(id, 'technologies');
-  getScans = (id: string) => get<any>(id, 'scans');
-  getPages = (id: string) => get<any>(id, 'pages');
-  getPageAudit = (id: string, pageId: string) => get<any>(id, `pages/${encodeURIComponent(pageId)}`);
-  getIssues = (id: string) => get<any>(id, 'issues');
+  getTarget: WebsiteDataProvider['getTarget'] = (id: string) => get(id, 'target');
+  getCapabilities: WebsiteDataProvider['getCapabilities'] = (id: string) => get(id, 'capabilities');
+  getSummary: WebsiteDataProvider['getSummary'] = (id: string) => get(id, 'summary');
+  getTrend: WebsiteDataProvider['getTrend'] = (id: string, days: 7 | 30 | 90) => get(id, 'trend', { days: String(days) });
+  getTechnologies: WebsiteDataProvider['getTechnologies'] = (id: string) => get(id, 'technologies');
+  getScans: WebsiteDataProvider['getScans'] = (id: string) => get(id, 'scans');
+  getPages: WebsiteDataProvider['getPages'] = (id: string) => get(id, 'pages');
+  getPageAudit: WebsiteDataProvider['getPageAudit'] = (id: string, pageId: string) => get(id, `pages/${encodeURIComponent(pageId)}`);
+  getIssues: WebsiteDataProvider['getIssues'] = (id: string) => get(id, 'issues');
 
-  getFixGuide = (guideId: string) => {
+  getFixGuide: WebsiteDataProvider['getFixGuide'] = (guideId: string) => {
     const companyId = getStoredCompanyId();
     const clientId = getStoredClientIdSafe();
     const h: Record<string, string> = {};
     if (companyId) h['x-company-id'] = companyId;
     if (clientId) h['x-client-id'] = clientId;
-    return apiClient.request<any>({
+    return apiClient.request({
       method: 'GET',
       path: `/website/fix-guides/${encodeURIComponent(guideId)}`,
       headers: h,
     });
   };
 
-  getSeo = (id: string) => get<any>(id, 'seo');
-  getPerformance = (id: string) => get<any>(id, 'performance');
-  getAnalytics = (id: string, period: string) => get<any>(id, 'analytics', { period });
-  getForms = (id: string) => get<any>(id, 'forms');
-  getMonitoring = (id: string) => get<any>(id, 'monitoring');
-  getSettings = (id: string) => get<any>(id, 'settings');
-  getKeywordResearch = (id: string, period: SearchPeriod = '28d') => get<any>(id, 'keyword-research', { period });
-  getSearchConsole = (id: string, period: SearchPeriod, refresh = false) => get<any>(id, 'search-console', refresh ? { period, refresh: '1' } : { period });
-  getSearchQueryDetail = (id: string, query: string, period: SearchPeriod) => get<any>(id, 'search-console/query', { q: query, period });
-  getCompetitorAnalysis = (id: string) => get<any>(id, 'competitor-analysis');
-  addCompetitor = (id: string, url: string) => apiClient.request<any>({ method: 'POST', path: '/website/competitors', headers: headers(id), body: { url } });
-  analyzeCompetitor = (id: string, competitorId: string) => apiClient.request<any>({ method: 'POST', path: `/website/competitors/${encodeURIComponent(competitorId)}/analyze`, headers: headers(id), body: {} });
-  analyzeCompetitorWithAi = (id: string, competitorId: string) => apiClient.request<any>({ method: 'POST', path: `/website/competitors/${encodeURIComponent(competitorId)}/ai`, headers: headers(id), body: {} });
-  deleteCompetitor = (id: string, competitorId: string) => apiClient.request<any>({ method: 'DELETE', path: `/website/competitors/${encodeURIComponent(competitorId)}`, headers: headers(id) });
-  getTracking = (id: string, period: string) => get<any>(id, 'tracking', { period });
-  getTrackingSnippet = (id: string) => get<any>(id, 'tracking/snippet');
-  verifyTracking = (id: string) => apiClient.request<any>({ method: 'POST', path: '/website/tracking/verify', headers: headers(id), body: {} });
-  updateTrackingSettings = (id: string, settings: Partial<TrackingSettings>) =>
-    apiClient.request<any>({ method: 'PATCH', path: '/website/tracking/settings', headers: headers(id), body: settings });
-  getBacklinkAnalysis = (id: string) => get<any>(id, 'backlink-analysis');
-  getRankTracking = (id: string, period: SearchPeriod = '28d') => get<any>(id, 'rank-tracking', { period });
-  getSheets = (id: string) => get<any>(id, 'sheets');
-  connectSheets = (id: string, url: string) => apiClient.request<any>({ method: 'PUT', path: '/website/sheets', headers: headers(id), body: { url } });
-  disconnectSheets = (id: string) => apiClient.request<any>({ method: 'DELETE', path: '/website/sheets', headers: headers(id) });
-  exportToSheets = (id: string, dataset: SheetsDataset, period: SearchPeriod) => apiClient.request<any>({ method: 'POST', path: '/website/sheets/export', headers: headers(id), body: { dataset, period } });
-  getCrawlLimits = (id: string) => get<any>(id, 'crawl-limits');
-  getPagePerformance = (id: string, pageId: string) => get<any>(id, `pages/${encodeURIComponent(pageId)}/performance`);
-  getPageSearch = (id: string, pageId: string, refresh = false) =>
-    get<any>(id, `pages/${encodeURIComponent(pageId)}/search`, refresh ? { refresh: 'true' } : undefined);
-  getPageInspection = (id: string, pageId: string) => get<any>(id, `pages/${encodeURIComponent(pageId)}/inspection`);
-  inspectPage = (id: string, pageId: string) =>
-    apiClient.request<any>({ method: 'POST', path: `/website/pages/${encodeURIComponent(pageId)}/inspect`, headers: headers(id), body: {} });
-  getPageHistory = (id: string, pageId: string) => get<any>(id, `pages/${encodeURIComponent(pageId)}/history`);
+  getSeo: WebsiteDataProvider['getSeo'] = (id: string) => get(id, 'seo');
+  getPerformance: WebsiteDataProvider['getPerformance'] = (id: string) => get(id, 'performance');
+  getAnalytics: WebsiteDataProvider['getAnalytics'] = (id: string, period: string) => get(id, 'analytics', { period });
+  getForms: WebsiteDataProvider['getForms'] = (id: string) => get(id, 'forms');
+  getMonitoring: WebsiteDataProvider['getMonitoring'] = (id: string) => get(id, 'monitoring');
+  getSettings: WebsiteDataProvider['getSettings'] = (id: string) => get(id, 'settings');
+  getKeywordResearch: WebsiteDataProvider['getKeywordResearch'] = (id: string, period: SearchPeriod = '28d') => get(id, 'keyword-research', { period });
+  getSearchConsole: WebsiteDataProvider['getSearchConsole'] = (id: string, period: SearchPeriod, refresh = false) => get(id, 'search-console', refresh ? { period, refresh: '1' } : { period });
+  getSearchQueryDetail: WebsiteDataProvider['getSearchQueryDetail'] = (id: string, query: string, period: SearchPeriod) => get(id, 'search-console/query', { q: query, period });
+  getCompetitorAnalysis: WebsiteDataProvider['getCompetitorAnalysis'] = (id: string) => get(id, 'competitor-analysis');
+  addCompetitor: WebsiteDataProvider['addCompetitor'] = (id: string, url: string) => apiClient.request({ method: 'POST', path: '/website/competitors', headers: headers(id), body: { url } });
+  analyzeCompetitor: WebsiteDataProvider['analyzeCompetitor'] = (id: string, competitorId: string) => apiClient.request({ method: 'POST', path: `/website/competitors/${encodeURIComponent(competitorId)}/analyze`, headers: headers(id), body: {} });
+  analyzeCompetitorWithAi: WebsiteDataProvider['analyzeCompetitorWithAi'] = (id: string, competitorId: string) => apiClient.request({ method: 'POST', path: `/website/competitors/${encodeURIComponent(competitorId)}/ai`, headers: headers(id), body: {} });
+  deleteCompetitor: WebsiteDataProvider['deleteCompetitor'] = (id: string, competitorId: string) => apiClient.request({ method: 'DELETE', path: `/website/competitors/${encodeURIComponent(competitorId)}`, headers: headers(id) });
+  getTracking: WebsiteDataProvider['getTracking'] = (id: string, period: string) => get(id, 'tracking', { period });
+  getTrackingSnippet: WebsiteDataProvider['getTrackingSnippet'] = (id: string) => get(id, 'tracking/snippet');
+  verifyTracking: WebsiteDataProvider['verifyTracking'] = (id: string) => apiClient.request({ method: 'POST', path: '/website/tracking/verify', headers: headers(id), body: {} });
+  updateTrackingSettings: WebsiteDataProvider['updateTrackingSettings'] = (id: string, settings: Partial<TrackingSettings>) =>
+    apiClient.request({ method: 'PATCH', path: '/website/tracking/settings', headers: headers(id), body: settings });
+  getBacklinkAnalysis: WebsiteDataProvider['getBacklinkAnalysis'] = (id: string) => get(id, 'backlink-analysis');
+  getRankTracking: WebsiteDataProvider['getRankTracking'] = (id: string, period: SearchPeriod = '28d') => get(id, 'rank-tracking', { period });
+  getSheets: WebsiteDataProvider['getSheets'] = (id: string) => get(id, 'sheets');
+  connectSheets: WebsiteDataProvider['connectSheets'] = (id: string, url: string) => apiClient.request({ method: 'PUT', path: '/website/sheets', headers: headers(id), body: { url } });
+  disconnectSheets: WebsiteDataProvider['disconnectSheets'] = (id: string) => apiClient.request({ method: 'DELETE', path: '/website/sheets', headers: headers(id) });
+  exportToSheets: WebsiteDataProvider['exportToSheets'] = (id: string, dataset: SheetsDataset, period: SearchPeriod) => apiClient.request({ method: 'POST', path: '/website/sheets/export', headers: headers(id), body: { dataset, period } });
+  getCrawlLimits: WebsiteDataProvider['getCrawlLimits'] = (id: string) => get(id, 'crawl-limits');
+  getPagePerformance: WebsiteDataProvider['getPagePerformance'] = (id: string, pageId: string) => get(id, `pages/${encodeURIComponent(pageId)}/performance`);
+  getPageSearch: WebsiteDataProvider['getPageSearch'] = (id: string, pageId: string, refresh = false) =>
+    get(id, `pages/${encodeURIComponent(pageId)}/search`, refresh ? { refresh: 'true' } : undefined);
+  getPageInspection: WebsiteDataProvider['getPageInspection'] = (id: string, pageId: string) => get(id, `pages/${encodeURIComponent(pageId)}/inspection`);
+  inspectPage: WebsiteDataProvider['inspectPage'] = (id: string, pageId: string) =>
+    apiClient.request({ method: 'POST', path: `/website/pages/${encodeURIComponent(pageId)}/inspect`, headers: headers(id), body: {} });
+  getPageHistory: WebsiteDataProvider['getPageHistory'] = (id: string, pageId: string) => get(id, `pages/${encodeURIComponent(pageId)}/history`);
 
-  startScan = (id: string, type: ScanType, pageId?: string, options?: ScanStartOptions) =>
-    apiClient.request<any>({
+  startScan: WebsiteDataProvider['startScan'] = (id: string, type: ScanType, pageId?: string, options?: ScanStartOptions) =>
+    apiClient.request({
       method: 'POST',
       path: '/website/scans/start',
       headers: headers(id),
       body: { type, pageId, ...(options ?? {}) },
     });
 
-  getReportMeta = (id: string) => get<any>(id, 'reports/meta');
-  listReports = (id: string) => get<any>(id, 'reports');
-  getReport = (id: string, reportId: string) => get<any>(id, `reports/${encodeURIComponent(reportId)}`);
-  generateReport = (id: string, input: GenerateReportInput) =>
-    apiClient.request<any>({ method: 'POST', path: '/website/reports', headers: headers(id), body: input });
-  cancelReport = (id: string, reportId: string) =>
-    apiClient.request<any>({ method: 'POST', path: `/website/reports/${encodeURIComponent(reportId)}/cancel`, headers: headers(id), body: {} });
-  deleteReport = (id: string, reportId: string) =>
-    apiClient.request<any>({ method: 'DELETE', path: `/website/reports/${encodeURIComponent(reportId)}`, headers: headers(id) });
-  listReportSchedules = (id: string) => get<any>(id, 'reports/schedules');
-  saveReportSchedule = (id: string, input: ReportScheduleInput, scheduleId?: string) =>
-    apiClient.request<any>({
+  getReportMeta: WebsiteDataProvider['getReportMeta'] = (id: string) => get(id, 'reports/meta');
+  listReports: WebsiteDataProvider['listReports'] = (id: string) => get(id, 'reports');
+  getReport: WebsiteDataProvider['getReport'] = (id: string, reportId: string) => get(id, `reports/${encodeURIComponent(reportId)}`);
+  generateReport: WebsiteDataProvider['generateReport'] = (id: string, input: GenerateReportInput) =>
+    apiClient.request({ method: 'POST', path: '/website/reports', headers: headers(id), body: input });
+  cancelReport: WebsiteDataProvider['cancelReport'] = (id: string, reportId: string) =>
+    apiClient.request({ method: 'POST', path: `/website/reports/${encodeURIComponent(reportId)}/cancel`, headers: headers(id), body: {} });
+  deleteReport: WebsiteDataProvider['deleteReport'] = (id: string, reportId: string) =>
+    apiClient.request({ method: 'DELETE', path: `/website/reports/${encodeURIComponent(reportId)}`, headers: headers(id) });
+  listReportSchedules: WebsiteDataProvider['listReportSchedules'] = (id: string) => get(id, 'reports/schedules');
+  saveReportSchedule: WebsiteDataProvider['saveReportSchedule'] = (id: string, input: ReportScheduleInput, scheduleId?: string) =>
+    apiClient.request({
       method: scheduleId ? 'PUT' : 'POST',
       path: scheduleId ? `/website/reports/schedules/${encodeURIComponent(scheduleId)}` : '/website/reports/schedules',
       headers: headers(id),
       body: input,
     });
-  deleteReportSchedule = (id: string, scheduleId: string) =>
-    apiClient.request<any>({ method: 'DELETE', path: `/website/reports/schedules/${encodeURIComponent(scheduleId)}`, headers: headers(id) });
+  deleteReportSchedule: WebsiteDataProvider['deleteReportSchedule'] = (id: string, scheduleId: string) =>
+    apiClient.request({ method: 'DELETE', path: `/website/reports/schedules/${encodeURIComponent(scheduleId)}`, headers: headers(id) });
   /** The file is private: it is fetched with the session cookie and handed to the browser as a blob, never as a public URL. */
-  downloadReport = async (id: string, reportId: string) => {
+  downloadReport: WebsiteDataProvider['downloadReport'] = async (id: string, reportId: string) => {
     const response = await fetch(`${env.apiBaseUrl}/website/reports/${encodeURIComponent(reportId)}/download`, {
       credentials: 'include',
       headers: { 'ngrok-skip-browser-warning': 'true', ...headers(id) },
@@ -179,29 +179,29 @@ export class LiveWebsiteProvider implements WebsiteDataProvider {
     const fileName = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `report-${reportId}`;
     return { blob: await response.blob(), fileName };
   };
-  getMonitoringOverview = (id: string) => get<any>(id, 'monitoring/overview');
-  sendTestAlert = (id: string) => apiClient.request<any>({ method: 'POST', path: '/website/monitoring/test-alert', headers: headers(id), body: {} });
-  getAiStatus = (id: string) => get<any>(id, 'ai/status');
-  getAiSummary = (id: string) => get<any>(id, 'ai/summary');
-  getPageAi = (id: string, pageId: string) => get<any>(id, `pages/${encodeURIComponent(pageId)}/ai`);
-  setAiRecommendationStatus = (id: string, recId: string, status: string) =>
-    apiClient.request<any>({ method: 'POST', path: `/website/ai/recommendations/${encodeURIComponent(recId)}/status`, headers: headers(id), body: { status } });
+  getMonitoringOverview: WebsiteDataProvider['getMonitoringOverview'] = (id: string) => get(id, 'monitoring/overview');
+  sendTestAlert: WebsiteDataProvider['sendTestAlert'] = (id: string) => apiClient.request({ method: 'POST', path: '/website/monitoring/test-alert', headers: headers(id), body: {} });
+  getAiStatus: WebsiteDataProvider['getAiStatus'] = (id: string) => get(id, 'ai/status');
+  getAiSummary: WebsiteDataProvider['getAiSummary'] = (id: string) => get(id, 'ai/summary');
+  getPageAi: WebsiteDataProvider['getPageAi'] = (id: string, pageId: string) => get(id, `pages/${encodeURIComponent(pageId)}/ai`);
+  setAiRecommendationStatus: WebsiteDataProvider['setAiRecommendationStatus'] = (id: string, recId: string, status: string) =>
+    apiClient.request({ method: 'POST', path: `/website/ai/recommendations/${encodeURIComponent(recId)}/status`, headers: headers(id), body: { status } });
 
-  cancelScan = (id: string, scanId: string) =>
-    apiClient.request<any>({
+  cancelScan: WebsiteDataProvider['cancelScan'] = (id: string, scanId: string) =>
+    apiClient.request({
       method: 'POST',
       path: `/website/scans/${encodeURIComponent(scanId)}/cancel`,
       headers: headers(id),
     });
 
-  getScanProgress = (id: string, scanId: string) =>
-    apiClient.request<any>({
+  getScanProgress: WebsiteDataProvider['getScanProgress'] = (id: string, scanId: string) =>
+    apiClient.request({
       method: 'GET',
       path: `/website/scans/${encodeURIComponent(scanId)}/progress`,
       headers: headers(id),
     });
 
-  saveSettings = (id: string, settings: WebsiteSettings) =>
+  saveSettings: WebsiteDataProvider['saveSettings'] = (id: string, settings: WebsiteSettings) =>
     apiClient.request<WebsiteSettings>({
       method: 'PUT',
       path: '/website/settings/current',
@@ -209,31 +209,31 @@ export class LiveWebsiteProvider implements WebsiteDataProvider {
       body: { settings },
     });
 
-  setIssueStatus = (id: string, issueId: string, status: IssueStatus) =>
-    apiClient.request<any>({
+  setIssueStatus: WebsiteDataProvider['setIssueStatus'] = (id: string, issueId: string, status: IssueStatus) =>
+    apiClient.request({
       method: 'PATCH',
       path: `/website/issues/${encodeURIComponent(issueId)}`,
       headers: headers(id),
       body: { status },
     });
 
-  connectIntegration = (id: string, key: IntegrationKey, property: string) =>
-    apiClient.request<any>({
+  connectIntegration: WebsiteDataProvider['connectIntegration'] = (id: string, key: IntegrationKey, property: string) =>
+    apiClient.request({
       method: 'PATCH',
       path: '/website/integrations/current',
       headers: headers(id),
       body: { key, property, connected: true },
     });
 
-  disconnectIntegration = (id: string, key: IntegrationKey) =>
-    apiClient.request<any>({
+  disconnectIntegration: WebsiteDataProvider['disconnectIntegration'] = (id: string, key: IntegrationKey) =>
+    apiClient.request({
       method: 'PATCH',
       path: '/website/integrations/current',
       headers: headers(id),
       body: { key, connected: false },
     });
 
-  archiveMonitoring = async (id: string, archived: boolean) => {
+  archiveMonitoring: WebsiteDataProvider['archiveMonitoring'] = async (id: string, archived: boolean) => {
     const current = await this.getSettings(id);
     return this.saveSettings(id, { ...current, monitoringArchived: archived });
   };

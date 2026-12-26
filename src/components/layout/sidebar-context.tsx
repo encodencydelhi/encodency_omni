@@ -1,8 +1,22 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 
 const COLLAPSE_STORAGE_KEY = "enc:sidebar-collapsed";
+const CHANGE_EVENT = "sidebar-preference-change";
+const getServerSnapshot = () => false;
+function getSnapshot() {
+  try { return window.localStorage.getItem(COLLAPSE_STORAGE_KEY) === "true"; }
+  catch { return false; }
+}
+function subscribe(listener: () => void) {
+  window.addEventListener("storage", listener);
+  window.addEventListener(CHANGE_EVENT, listener);
+  return () => {
+    window.removeEventListener("storage", listener);
+    window.removeEventListener(CHANGE_EVENT, listener);
+  };
+}
 
 interface SidebarContextValue {
   isCollapsed: boolean;
@@ -21,28 +35,21 @@ const SidebarContext = createContext<SidebarContextValue | null>(null);
  * guarded because storage can throw in restricted contexts.
  */
 export function SidebarProvider({ children }: { children: ReactNode }) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const storedCollapsed = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const [sessionCollapsed, setSessionCollapsed] = useState<boolean | null>(null);
+  const isCollapsed = sessionCollapsed ?? storedCollapsed;
   const [isMobileOpen, setMobileOpen] = useState(false);
 
-  useEffect(() => {
-    try {
-      setIsCollapsed(window.localStorage.getItem(COLLAPSE_STORAGE_KEY) === "true");
-    } catch {
-      // Storage unavailable — the default expanded state is correct.
-    }
-  }, []);
-
   const toggleCollapsed = useCallback(() => {
-    setIsCollapsed((current) => {
-      const next = !current;
+      const next = !isCollapsed;
       try {
         window.localStorage.setItem(COLLAPSE_STORAGE_KEY, String(next));
+        setSessionCollapsed(null);
+        window.dispatchEvent(new Event(CHANGE_EVENT));
       } catch {
-        // Preference is not persisted; the session still behaves correctly.
+        setSessionCollapsed(next);
       }
-      return next;
-    });
-  }, []);
+  }, [isCollapsed]);
 
   const value = useMemo(
     () => ({ isCollapsed, toggleCollapsed, isMobileOpen, setMobileOpen }),

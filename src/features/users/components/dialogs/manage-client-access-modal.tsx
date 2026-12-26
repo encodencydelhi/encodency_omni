@@ -37,12 +37,17 @@ export function ManageClientAccessModal({
   const [scope, setScope] = useState<"all" | "selected">("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  useEffect(() => {
+  const [previousMembership, setPreviousMembership] = useState<readonly unknown[] | null>(null);
+  const nextMembership = [membership];
+  if (previousMembership === null || nextMembership.some((value, index) => !Object.is(value, previousMembership[index]))) {
+    setPreviousMembership(nextMembership);
+
     if (membership) {
       setScope(membership.clientAccess.scope);
       setSelectedIds(membership.clientAccess.clientIds);
     }
-  }, [membership]);
+
+  }
 
   const dirty = useMemo(() => {
     if (!membership) return false;

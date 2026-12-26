@@ -10,8 +10,8 @@ import { toast } from "sonner";
 import { AdminPageTitle } from "../../../shared/admin-page-title";
 import { SubTabs } from "../../../website/components/ui/kit";
 import { automationRepository } from "../../data/mock-provider";
-import { 
-  AutomationRun, AutomationWorkflow, AutomationConsoleLog, AutomationHealthMetrics 
+import type {
+  AutomationRun, AutomationWorkflow, AutomationConsoleLog, AutomationHealthMetrics
 } from "../../data/types";
 
 import { ExecutionTracesTable } from "./execution-traces-table";
@@ -279,7 +279,7 @@ export function AutomationLogsPage() {
 
   return (
     <div className="space-y-1 pb-8">
-      
+
       {/* Top Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <AdminPageTitle
@@ -290,7 +290,7 @@ export function AutomationLogsPage() {
 
         {/* Header Action Tools */}
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          
+
           {/* Live Polling Toggle Button */}
           <button
             onClick={() => {
@@ -346,7 +346,7 @@ export function AutomationLogsPage() {
       {/* KPI Metrics Row */}
       {healthMetrics && (
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-1">
-          
+
           {/* 1. Total Executions */}
           <KpiTile
             icon={<div className="rounded-lg bg-[#EFF6FF] p-1.5 text-[#2563EB]"><Play className="size-4" fill="currentColor" /></div>}

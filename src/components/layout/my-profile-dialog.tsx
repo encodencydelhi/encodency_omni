@@ -44,7 +44,7 @@ function Body({ onClose }: { onClose: () => void }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!USER_AVATAR_LIMITS.mimeTypes.includes(file.type as any)) {
+    if (!USER_AVATAR_LIMITS.mimeTypes.some(type => type === file.type)) {
       toast.error("Please choose a PNG, JPEG, or WebP image.");
       e.target.value = "";
       return;

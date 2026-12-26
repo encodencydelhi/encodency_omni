@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import type {
+  Eye} from "lucide-react";
 import {
   BarChart3,
   CalendarDays,
   CheckCircle2,
-  Eye,
   Image as ImageIcon,
   MapPin,
   MessageSquare,

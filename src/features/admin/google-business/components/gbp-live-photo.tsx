@@ -60,6 +60,6 @@ export function GbpLivePhotoPicker({ value, onPick, onRemove }: { value: string 
       {companyId && clientId && <LibraryImagePicker companyId={companyId} clientId={clientId} disabled={uploading} onPick={accept} className="h-9 rounded-md border border-[#DADCE0] bg-white px-3 text-[12px] font-medium text-[#3C4043] hover:bg-[#F8F9FA]" />}
     </div>
     <input ref={input} type="file" accept="image/jpeg,image/png" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void upload(file); }} />
-    <p className="text-[12px] text-[#5F6368]">Google shows one photo per post: JPG or PNG up to 10 MB (made smaller automatically above Google's 5 MB), at least 400 × 300 (landscape 1200 × 900 looks best). Uploads are saved to your media library.</p>
+    <p className="text-[12px] text-[#5F6368]">Google shows one photo per post: JPG or PNG up to 10 MB (made smaller automatically above Google&apos;s 5 MB), at least 400 × 300 (landscape 1200 × 900 looks best). Uploads are saved to your media library.</p>
   </div>;
 }

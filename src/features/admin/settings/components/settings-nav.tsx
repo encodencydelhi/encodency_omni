@@ -14,7 +14,7 @@ import {
   ChevronRight,
   Shield,
 } from "lucide-react";
-import { SettingsSectionId } from "../settings-data/types";
+import type { SettingsSectionId } from "../settings-data/types";
 import { cn } from "@/lib/utils/cn";
 import { useSettingsCapability } from "../settings-data/capability-provider";
 

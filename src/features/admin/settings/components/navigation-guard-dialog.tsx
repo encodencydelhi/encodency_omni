@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertCircle, Check, Loader2, Undo2, X } from "lucide-react";
-import { SettingsSectionId } from "../settings-data/types";
+import type { SettingsSectionId } from "../settings-data/types";
 import { useScrollLock } from "@/lib/utils/scroll-lock";
 
 interface NavigationGuardDialogProps {

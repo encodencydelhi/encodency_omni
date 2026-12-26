@@ -2,12 +2,12 @@
 "use client";
 
 import { useState } from "react";
-import { 
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter 
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter
 } from "@/components/ui/dialog";
 import { Send, Sparkles, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { AutomationWorkflow } from "../../data/types";
+import type { AutomationWorkflow } from "../../data/types";
 
 interface TestWebhookModalProps {
   open: boolean;
@@ -116,7 +116,7 @@ export function TestWebhookModal({ open, onOpenChange, workflows, onTrigger }: T
         </DialogHeader>
 
         <div className="space-y-4 py-2">
-          
+
           {/* Target Workflow & Event Type Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12px]">
             <div>

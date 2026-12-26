@@ -1898,12 +1898,12 @@ export function createApiCompaniesProvider(fallback: CompaniesRepository): Compa
 
       try {
         const [clientsRes, usersData] = await Promise.all([
-          apiClient.request<{ items: Array<{ id: string; name: string; createdAt: string; website?: string | null; status?: string; logo?: any }> }>({
+          apiClient.request<{ items: Array<{ id: string; name: string; createdAt: string; website?: string | null; status?: string; logo?: CompanyClient["logo"] }> }>({
             method: "GET",
             path: "/super-admin/clients",
             query: { companyId: id, limit: 100 },
           }).catch(() => ({ items: [] })),
-          this.getUsers(id).catch(() => ({ users: [], clients: [], owner: null as any })),
+          this.getUsers(id).catch(() => ({ users: [], clients: [], owner: null })),
         ]);
 
         const clients: CompanyClient[] = clientsRes.items.map((c) => ({
@@ -1911,7 +1911,7 @@ export function createApiCompaniesProvider(fallback: CompaniesRepository): Compa
           companyId: id,
           name: c.name,
           websiteUrl: c.website ?? null,
-          status: (c.status?.toLowerCase() as any) ?? "active",
+          status: c.status?.toLowerCase() === "archived" ? "archived" : "active",
           connectedChannels: [],
           brokenChannels: [],
           scheduledPosts: 0,

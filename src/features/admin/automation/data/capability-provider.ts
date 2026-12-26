@@ -1,4 +1,4 @@
-import { IntegrationCapability } from "./types";
+import type { IntegrationCapability } from "./types";
 
 export interface IntegrationStatus {
   capability: IntegrationCapability;

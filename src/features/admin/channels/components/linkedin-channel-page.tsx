@@ -1,11 +1,12 @@
 "use client";
+import { errorMessage } from "@/lib/utils/error-message";
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Building2, ExternalLink, Link as LinkIcon, RefreshCcw } from "lucide-react";
 import { useTenancyContext } from "@/lib/api/tenancy-context";
 import { useLinkedInOverview, linkedinProvider } from "../live/linkedin-hooks";
-import { integrationsApi } from "@/features/admin/integrations/live/integrations-api";
+import { integrationsApi, type OverviewConnection, type OverviewResource, type DiscoveredResource, type ProviderOverview } from "@/features/admin/integrations/live/integrations-api";
 import { LinkedInLiveTab } from "./linkedin-live-tab";
 import { LinkedInDateRangePicker, presetRange, type LinkedInRange } from "./linkedin-range-analytics";
 import { selectLinkedInPage, useSelectedLinkedInPage } from "../live/linkedin-page-selection";
@@ -38,7 +39,7 @@ export function LinkedInChannelPage() {
   // The header date range drives the date-based analytics (Overview and Analytics tabs).
   const [range, setRange] = useState<LinkedInRange>(() => presetRange(30));
   const datedTab = activeTab === "Overview" || activeTab === "Analytics";
-  
+
   const { companyId, clientId, isReady } = useTenancyContext();
   const enabled = isReady && Boolean(companyId) && Boolean(clientId);
   const overviewQuery = useLinkedInOverview(companyId!, clientId!, enabled);
@@ -137,11 +138,11 @@ function Tabs({
  * The second LinkedIn connection: the Community Management API app (company-page posts, comments & reactions, page and
  * follower analytics, page publishing). It sits next to the member login, which keeps working as before.
  */
-function LinkedInCommunityCard({ connection, resources, onRefetch }: { connection: any; resources: any[]; onRefetch?: () => void }) {
+function LinkedInCommunityCard({ connection, resources, onRefetch }: { connection: OverviewConnection | undefined; resources: OverviewResource[]; onRefetch?: () => void }) {
   const { companyId } = useTenancyContext();
   const [busy, setBusy] = useState<"connect" | "disconnect" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const pagesOnIt = connection ? resources.filter((resource: any) => resource.integrationId === connection.integrationId).length : 0;
+  const pagesOnIt = connection ? resources.filter((resource) => resource.integrationId === connection.integrationId).length : 0;
   const adminPages = Number(connection?.accountProfile?.adminPages ?? 0);
 
   const connect = async () => {
@@ -151,9 +152,9 @@ function LinkedInCommunityCard({ connection, resources, onRefetch }: { connectio
       if (!companyId) throw new Error("Active Company ID is required to connect LinkedIn.");
       const { authUrl } = await integrationsApi.initLinkedInCommunityOAuth(companyId);
       window.location.href = authUrl;
-    } catch (err: any) {
+    } catch (err: unknown) {
       setBusy(null);
-      setError(err?.message || "Could not start the LinkedIn Community Management connection.");
+      setError(errorMessage(err, "Could not start the LinkedIn Community Management connection."));
     }
   };
 
@@ -164,8 +165,8 @@ function LinkedInCommunityCard({ connection, resources, onRefetch }: { connectio
       if (!companyId) throw new Error("Active Company ID is required to disconnect LinkedIn.");
       await integrationsApi.disconnectLinkedInCommunity(companyId);
       onRefetch?.();
-    } catch (err: any) {
-      setError(err?.message || "Could not disconnect the Community Management connection.");
+    } catch (err: unknown) {
+      setError(errorMessage(err, "Could not disconnect the Community Management connection."));
     } finally {
       setBusy(null);
     }
@@ -210,7 +211,7 @@ function LinkedInPersonalOnlyState({
   onRefetch,
   compact = false,
 }: {
-  status: any;
+  status: ProviderOverview | null | undefined;
   onRefetch?: () => void;
   compact?: boolean;
 }) {
@@ -219,12 +220,12 @@ function LinkedInPersonalOnlyState({
   const [isDisconnecting, setIsDisconnecting] = useState(false);
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [mappingResourceId, setMappingResourceId] = useState<string | null>(null);
-  const [discoveredPages, setDiscoveredPages] = useState<any[]>([]);
+  const [discoveredPages, setDiscoveredPages] = useState<DiscoveredResource[]>([]);
   const [connectError, setConnectError] = useState<string | null>(null);
   const connectedAt = status?.lastUpdatedAt ? new Date(status.lastUpdatedAt).toLocaleString() : null;
-  const isCommunity = (connection: any) => connection?.accountProfile?.linkedinApp === "community";
-  const memberConnection = status?.connections?.find((connection: any) => connection.accountType === "LINKEDIN_MEMBER" && !isCommunity(connection));
-  const communityConnection = status?.connections?.find((connection: any) => connection.accountType === "LINKEDIN_MEMBER" && isCommunity(connection));
+  const isCommunity = (connection: OverviewConnection) => connection?.accountProfile?.linkedinApp === "community";
+  const memberConnection = status?.connections?.find((connection: OverviewConnection) => connection.accountType === "LINKEDIN_MEMBER" && !isCommunity(connection));
+  const communityConnection = status?.connections?.find((connection: OverviewConnection) => connection.accountType === "LINKEDIN_MEMBER" && isCommunity(connection));
   // Company pages are found and mapped through the Community Management connection when there is one (it has the page permissions).
   const pageConnection = communityConnection ?? memberConnection;
   const mappedResources = Array.isArray(status?.resources) ? status.resources : [];
@@ -250,9 +251,9 @@ function LinkedInPersonalOnlyState({
       if (!companyId) throw new Error("Active Company ID is required to connect LinkedIn.");
       const { authUrl } = await integrationsApi.initOAuth(companyId, "LINKEDIN");
       window.location.href = authUrl;
-    } catch (error: any) {
+    } catch (error: unknown) {
       setIsConnecting(false);
-      setConnectError(error?.message || "Failed to start LinkedIn OAuth flow. Please try again.");
+      setConnectError(errorMessage(error, "Failed to start LinkedIn OAuth flow. Please try again."));
     }
   };
 
@@ -263,8 +264,8 @@ function LinkedInPersonalOnlyState({
       if (!companyId) throw new Error("Active Company ID is required to disconnect LinkedIn.");
       await integrationsApi.disconnectProvider(companyId, "LINKEDIN");
       onRefetch?.();
-    } catch (error: any) {
-      setConnectError(error?.message || "Failed to disconnect LinkedIn. Please try again.");
+    } catch (error: unknown) {
+      setConnectError(errorMessage(error, "Failed to disconnect LinkedIn. Please try again."));
     } finally {
       setIsDisconnecting(false);
     }
@@ -278,14 +279,14 @@ function LinkedInPersonalOnlyState({
       if (!companyId || !integrationId) throw new Error("LinkedIn connection is required before discovering pages.");
       const pages = await integrationsApi.discoverResources(companyId, integrationId);
       setDiscoveredPages(pages.filter((page) => page.resourceType === "LINKEDIN_ORGANIZATION"));
-    } catch (error: any) {
-      setConnectError(error?.message || "Could not discover LinkedIn company pages. Reconnect after enabling organization permissions.");
+    } catch (error: unknown) {
+      setConnectError(errorMessage(error, "Could not discover LinkedIn company pages. Reconnect after enabling organization permissions."));
     } finally {
       setIsDiscovering(false);
     }
   };
 
-  const handleMapPage = async (page: any) => {
+  const handleMapPage = async (page: DiscoveredResource) => {
     try {
       setConnectError(null);
       setMappingResourceId(page.externalResourceId);
@@ -297,8 +298,8 @@ function LinkedInPersonalOnlyState({
         resourceType: "LINKEDIN_ORGANIZATION",
       });
       onRefetch?.();
-    } catch (error: any) {
-      setConnectError(error?.message || "Could not map this LinkedIn company page.");
+    } catch (error: unknown) {
+      setConnectError(errorMessage(error, "Could not map this LinkedIn company page."));
     } finally {
       setMappingResourceId(null);
     }
@@ -409,7 +410,7 @@ function LinkedInPersonalOnlyState({
           </div>
         </div>
         {profileRows.length > 0 && <div className="grid border-b border-[#E4EAF2] bg-[#F8FAFC] sm:grid-cols-2 lg:grid-cols-4">{profileRows.slice(0, 4).map(([label, value], index) => <div key={label} className={`px-5 py-3 ${index ? "border-t border-[#E4EAF2] sm:border-l sm:border-t-0" : ""}`}><p className="text-[9px] font-semibold uppercase text-[#8A97AF]">{label}</p><p className="mt-1 truncate text-[11px] font-semibold text-[#172044]" title={value}>{value}</p></div>)}</div>}
-        {mappedResources.length > 0 && <div className="px-5 py-4"><div className="mb-3 flex items-center justify-between"><div><h3 className="text-[12px] font-bold text-[#172044]">Mapped company pages</h3><p className="mt-0.5 text-[10px] text-[#7B89A4]">LinkedIn organizations assigned to this client</p></div><span className="text-[10px] font-semibold text-[#0A66C2]">{mappedResources.length} connected</span></div><div className="grid gap-2 md:grid-cols-2">{mappedResources.map((resource: any, index: number) => { const organizationId = String(resource.externalResourceId || "").split(":").at(-1); return <div key={resource.mappingId} className="flex min-w-0 items-center gap-3 border border-[#DDE4ED] bg-white px-3 py-3"><div className="grid size-9 shrink-0 place-items-center bg-[#EAF3FB] text-[11px] font-bold text-[#0A66C2]">in</div><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><p className="truncate text-[11px] font-semibold text-[#172044]">{resource.resourceName || `Company page ${index + 1}`}</p><span className="size-1.5 shrink-0 rounded-full bg-emerald-500" /></div><p className="mt-0.5 truncate text-[9.5px] text-[#7B89A4]">Organization ID: {organizationId}</p></div><a href={`https://www.linkedin.com/company/${organizationId}`} target="_blank" rel="noreferrer" title="Open on LinkedIn" className="grid size-8 shrink-0 place-items-center border border-[#DDE4ED] text-[#0A66C2] hover:bg-[#F2F8FD]"><ExternalLink className="size-3.5" /></a></div>; })}</div></div>}
+        {mappedResources.length > 0 && <div className="px-5 py-4"><div className="mb-3 flex items-center justify-between"><div><h3 className="text-[12px] font-bold text-[#172044]">Mapped company pages</h3><p className="mt-0.5 text-[10px] text-[#7B89A4]">LinkedIn organizations assigned to this client</p></div><span className="text-[10px] font-semibold text-[#0A66C2]">{mappedResources.length} connected</span></div><div className="grid gap-2 md:grid-cols-2">{mappedResources.map((resource, index) => { const organizationId = String(resource.externalResourceId || "").split(":").at(-1); return <div key={resource.mappingId} className="flex min-w-0 items-center gap-3 border border-[#DDE4ED] bg-white px-3 py-3"><div className="grid size-9 shrink-0 place-items-center bg-[#EAF3FB] text-[11px] font-bold text-[#0A66C2]">in</div><div className="min-w-0 flex-1"><div className="flex items-center gap-2"><p className="truncate text-[11px] font-semibold text-[#172044]">{resource.resourceName || `Company page ${index + 1}`}</p><span className="size-1.5 shrink-0 rounded-full bg-emerald-500" /></div><p className="mt-0.5 truncate text-[9.5px] text-[#7B89A4]">Organization ID: {organizationId}</p></div><a href={`https://www.linkedin.com/company/${organizationId}`} target="_blank" rel="noreferrer" title="Open on LinkedIn" className="grid size-8 shrink-0 place-items-center border border-[#DDE4ED] text-[#0A66C2] hover:bg-[#F2F8FD]"><ExternalLink className="size-3.5" /></a></div>; })}</div></div>}
       </section>
 
       <LinkedInCommunityCard connection={communityConnection} resources={mappedResources} onRefetch={onRefetch} />
@@ -451,7 +452,7 @@ function LinkedInPersonalOnlyState({
 }
 
 /** Shown on every tab until LinkedIn is connected. Nothing is drawn before there is real data to draw. */
-function LinkedInConnectState({ status, isLoading }: { status: any; isLoading?: boolean }) {
+function LinkedInConnectState({ status, isLoading }: { status: ProviderOverview | null | undefined; isLoading?: boolean }) {
   const { companyId } = useTenancyContext();
   const [isConnecting, setIsConnecting] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
@@ -464,9 +465,9 @@ function LinkedInConnectState({ status, isLoading }: { status: any; isLoading?: 
       const { authUrl } = await integrationsApi.initOAuth(companyId, "LINKEDIN");
       if (!authUrl) throw new Error("Backend did not return an authorization URL.");
       window.location.href = authUrl;
-    } catch (error: any) {
+    } catch (error: unknown) {
       setIsConnecting(false);
-      setConnectError(error?.message || "Failed to start LinkedIn OAuth flow. Please try again.");
+      setConnectError(errorMessage(error, "Failed to start LinkedIn OAuth flow. Please try again."));
     }
   };
 

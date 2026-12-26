@@ -3,18 +3,9 @@
 import { useState } from "react";
 import { ExternalLink, Loader2, MessageSquarePlus, Radar, RefreshCcw, Search, Send } from "lucide-react";
 import { toast } from "sonner";
-import { apiClient } from "@/lib/api/client";
-import { companyScopeHeaders } from "@/lib/api/company-scope";
+import { youtubeApi, type YouTubeListeningKind as Kind, type YouTubeListeningVideo as ListeningVideo, type YouTubeListeningResult as ListeningResult } from '../live/youtube-api';
 import { ApiError } from "@/types/api";
 import { useYouTubeScope } from "../data/hooks";
-
-type Kind = "lead" | "opportunity" | "competitor" | "news" | "irrelevant";
-interface ListeningVideo {
-  videoId: string; title: string; description: string; channelTitle: string | null; publishedAt: string | null; thumbnail: string | null;
-  views: number | null; comments: number | null; commentsDisabled: boolean; url: string;
-  judgement: { relevance: number; kind: Kind; why: string; comment: string | null } | null;
-}
-interface ListeningResult { query: string; days: number; order: string; searchedAt: string; videos: ListeningVideo[]; aiError: string | null; tokensConsumed: number; cached: boolean; searchesLeft: number }
 
 const KIND: Record<Kind, { label: string; style: string }> = {
   lead: { label: "Possible lead", style: "bg-emerald-50 text-emerald-700" },
@@ -44,13 +35,12 @@ export function ListeningPage() {
   const [posted, setPosted] = useState<Record<string, string>>({});
 
   if (!scope) return <p className="p-6 text-[12.5px] text-slate-500">Select a client with a YouTube channel.</p>;
-  const headers = companyScopeHeaders(scope.companyId, { "x-client-id": scope.clientId });
 
   const search = async (refresh = false) => {
     if (q.trim().length < 2) return toast.error("Type what to listen for, e.g. \"antim sanskar Ghaziabad\".");
     setBusy(true);
     try {
-      const next = await apiClient.request<ListeningResult>({ method: "POST", path: "/integrations/youtube/listening/search", headers, body: { q: q.trim(), days: Number(days), order, refresh } });
+      const next = await youtubeApi.searchListening(scope, { q: q.trim(), days: Number(days), order, refresh });
       setResult(next);
       setDrafts(Object.fromEntries(next.videos.filter((v) => v.judgement?.comment).map((v) => [v.videoId, v.judgement!.comment!])));
       if (next.aiError) toast.warning("Videos found, but the AI could not rate them", { description: next.aiError });
@@ -66,7 +56,7 @@ export function ListeningPage() {
     if (!window.confirm(`Post this comment publicly as your channel on "${video.title}"?`)) return;
     setSending(video.videoId);
     try {
-      const res = await apiClient.request<{ commentId: string | null; url: string }>({ method: "POST", path: "/integrations/youtube/listening/comment", headers, body: { videoId: video.videoId, text } });
+      const res = await youtubeApi.postListeningComment(scope, { videoId: video.videoId, text });
       setPosted((prev) => ({ ...prev, [video.videoId]: res.url }));
       setOpen(null);
       toast.success("Comment posted");

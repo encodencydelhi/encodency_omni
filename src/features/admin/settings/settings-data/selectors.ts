@@ -1,4 +1,4 @@
-import { OrganizationProfile, SettingsActivityItem, SettingsSectionId } from "./types";
+import type { OrganizationProfile, SettingsActivityItem, SettingsSectionId } from "./types";
 
 export interface CompletenessResult {
   score: number;

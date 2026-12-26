@@ -10,7 +10,7 @@ import {
   Info,
   Clock,
 } from "lucide-react";
-import { OrganizationProfile, SecuritySummary, SettingsActivityItem } from "../settings-data/types";
+import type { OrganizationProfile, SecuritySummary, SettingsActivityItem } from "../settings-data/types";
 import { calculateOrganizationCompleteness } from "../settings-data/selectors";
 
 export function OrganizationCompletenessPanel({ profile }: { profile: OrganizationProfile }) {

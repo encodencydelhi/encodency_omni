@@ -47,7 +47,7 @@ interface MockScheduledPost {
     position: number;
     assetId: string;
     available: boolean;
-    asset: Record<string, unknown>;
+    asset: import("@/features/admin/content/live/media-api").MediaAssetRecord;
   }>;
   attemptCount: number;
   publishedAt: string | null;

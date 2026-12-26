@@ -41,7 +41,9 @@ let groups = [...MOCK_GROUPS];
 let invitations = [...MOCK_INVITATIONS];
 let activity = [...MOCK_ACTIVITY];
 
-function toMember(raw: any): Member {
+type LegacyMember = Partial<Omit<Member, "clientAccess">> & { systemRole?: string; createdAt?: string; user?: {email?: string; name?: string | null}; clientAccess?: Member["clientAccess"] };
+
+function toMember(raw: LegacyMember): Member {
   if (raw && raw.roleName && raw.workload && raw.security) {
     return raw as Member;
   }
@@ -139,7 +141,7 @@ export const teamRepository = {
   async getMembers(): Promise<Member[]> {
     if (LIVE) return live.fetchMembers();
     try {
-      const response = await apiClient.request<any[]>({
+      const response = await apiClient.request<LegacyMember[]>({
         method: "GET",
         path: "/team/members",
         headers: companyScopeHeaders(getCompanyId()),
@@ -241,7 +243,7 @@ export const teamRepository = {
       token: response.token,
     };
     invitations = [newInvite, ...invitations];
-    
+
     // Log activity
     activity = [
       {
@@ -255,7 +257,7 @@ export const teamRepository = {
       },
       ...activity,
     ];
-    
+
     return newInvite;
   },
 
@@ -279,7 +281,7 @@ export const teamRepository = {
     if (LIVE) throw new Error("Deactivating a member is not supported by the backend.");
     members = members.map((m) => (m.id === id ? { ...m, status: "deactivated" } : m));
   },
-  
+
   async reactivateMember(id: string): Promise<void> {
     if (LIVE) return live.reactivateMember(id);
     members = members.map((m) => (m.id === id ? { ...m, status: "active" } : m));

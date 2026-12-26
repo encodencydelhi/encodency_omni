@@ -143,12 +143,17 @@ function BrandingSection() {
   });
   const banners = (images.data?.items ?? []).filter((asset) => asset.bytes <= 6 * 1024 * 1024 && asset.width !== null && asset.height !== null && asset.width >= 2048 && asset.height >= 1152 && asset.width * 9 === asset.height * 16 && ["image/jpeg", "image/png"].includes(asset.mimeType));
 
-  useEffect(() => {
+  const [previousChannel, setPreviousChannel] = useState<readonly unknown[] | null>(null);
+  const nextChannel = [channel.description, channel.country, channel.defaultLanguage, channel.keywords];
+  if (previousChannel === null || nextChannel.some((value, index) => !Object.is(value, previousChannel[index]))) {
+    setPreviousChannel(nextChannel);
+
     setDescription(channel.description);
     setCountry(channel.country ?? "");
     setDefaultLanguage(channel.defaultLanguage ?? "");
     setKeywords(channel.keywords.join(" "));
-  }, [channel.description, channel.country, channel.defaultLanguage, channel.keywords]);
+
+  }
 
   const refresh = async () => {
     if (scope) await queryClient.invalidateQueries({ queryKey: youtubeKeys.channel(scope) });

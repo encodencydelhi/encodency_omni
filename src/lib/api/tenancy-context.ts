@@ -39,6 +39,10 @@ export function useTenancyContext(): TenancyContextState {
   const [isReady, setIsReady] = useState<boolean>(false);
 
   useEffect(() => {
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    void Promise.resolve().then(() => {
+    if (cancelled) return;
     let resolvedCompany = getStoredCompanyId();
 
     // If authenticated user has memberships, prefer their verified membership company
@@ -64,9 +68,7 @@ export function useTenancyContext(): TenancyContextState {
     // makes every client-scoped route fail with 403 "Client access denied". So the
     // stored id is reconciled against this Company's real client list instead of being
     // trusted as-is (the previous behaviour kept a Client from the last Company).
-    let cancelled = false;
     let attempts = 0;
-    let retryTimer: ReturnType<typeof setTimeout> | undefined;
     // `isReady` only flips once the scope is actually known — either the real
     // Client id or a genuine "this Company has no Clients" — so pages never show
     // a premature "Select a Client" while the first list request is still open.
@@ -110,6 +112,7 @@ export function useTenancyContext(): TenancyContextState {
     };
 
     resolveClient();
+    });
 
     return () => {
       cancelled = true;

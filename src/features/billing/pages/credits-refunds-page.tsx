@@ -5,6 +5,8 @@
 
 "use client";
 
+import { errorMessage } from "@/lib/utils/error-message";
+
 import { useState, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -83,8 +85,8 @@ export function CreditsRefundsPage() {
     try {
       await approveCreditNote(id);
       toast.success("Credit note approved and posted to financial accounts");
-    } catch (err: any) {
-      toast.error(err.message || "Failed To Approve Credit Note");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed To Approve Credit Note"));
     }
   };
 
@@ -94,8 +96,8 @@ export function CreditsRefundsPage() {
       const refund = await approveRefund(id);
       if (refund.status === "failed") toast.error(refund.failureReason ? `Refund could not be sent: ${refund.failureReason}` : "Refund Could Not Be Sent");
       else toast.success(refund.status === "succeeded" ? "Refund approved and sent to the payer" : "Refund Approved");
-    } catch (err: any) {
-      toast.error(err.message || "Failed To Approve Refund");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed To Approve Refund"));
     }
   };
 
@@ -103,8 +105,8 @@ export function CreditsRefundsPage() {
     try {
       await rejectRefund(id);
       toast.success("Refund Request Rejected");
-    } catch (err: any) {
-      toast.error(err.message || "Failed To Reject Refund");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed To Reject Refund"));
     }
   };
 
@@ -279,7 +281,7 @@ export function CreditsRefundsPage() {
         ].map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
+            onClick={() => setActiveTab(tab.id as typeof activeTab)}
             className={`px-4 py-2.5 text-xs font-medium transition-colors border-b-2 ${
               activeTab === tab.id
                 ? "border-blue-600 text-blue-600"

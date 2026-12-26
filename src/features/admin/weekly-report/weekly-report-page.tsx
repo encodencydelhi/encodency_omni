@@ -49,7 +49,21 @@ export function WeeklyReportPage() {
     }
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { setData(null); void load(false); }, [companyId, clientId]);
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(async () => {
+      if (!active || !companyId || !clientId) return;
+      setData(null);
+      setBusy("load");
+      try {
+        const preview = await apiClient.request<Preview>({ method: "POST", path: "/weekly-report/preview", headers: companyScopeHeaders(companyId, { "x-client-id": clientId }), body: { ai: false } });
+        if (active) setData(preview);
+      } catch (cause) {
+        if (active) toast.error("Could not load the week", { description: errorText(cause) });
+      } finally { if (active) setBusy(null); }
+    });
+    return () => { active = false; };
+  }, [companyId, clientId]);
 
   if (!companyId || !clientId) return <p className="p-6 text-[12.5px] text-[#64748B]">Select a client first.</p>;
   const f = data?.facts;

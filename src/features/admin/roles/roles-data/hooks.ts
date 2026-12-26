@@ -22,6 +22,6 @@ export function useRolesData() {
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { let active = true; void Promise.resolve().then(() => { if (active) return refresh(); }); return () => { active = false; }; }, [refresh]);
   return { roles, isLoading, error, refresh };
 }

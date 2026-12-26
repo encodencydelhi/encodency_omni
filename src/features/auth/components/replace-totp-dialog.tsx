@@ -67,18 +67,23 @@ export function ReplaceTotpDialog({ open, onOpenChange }: ReplaceTotpDialogProps
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   // Reset every time the dialog opens so a previous abandoned attempt never leaks.
-  useEffect(() => {
-    if (!open) return;
-    setStep("authorize");
-    setMode("totp");
-    setDigits(EMPTY_CODE);
-    setRecoveryCode("");
-    setPending(null);
-    setRecoveryCodes([]);
-    setSavedCodes(false);
-    setShowKey(false);
-    setError("");
-  }, [open]);
+  const [previousOpen, setPreviousOpen] = useState<readonly unknown[] | null>(null);
+  const nextOpen = [open];
+  if (previousOpen === null || nextOpen.some((value, index) => !Object.is(value, previousOpen[index]))) {
+    setPreviousOpen(nextOpen);
+
+    if (open) {
+      setStep("authorize");
+      setMode("totp");
+      setDigits(EMPTY_CODE);
+      setRecoveryCode("");
+      setPending(null);
+      setRecoveryCodes([]);
+      setSavedCodes(false);
+      setShowKey(false);
+      setError("");
+    }
+  }
 
   const focusInput = (index: number) => {
     inputRefs.current[index]?.focus();

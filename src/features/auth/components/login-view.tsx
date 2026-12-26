@@ -14,21 +14,7 @@ import { TotpStep } from "./totp-step";
 import { TotpSetupStep } from "./totp-setup-step";
 import { markFreshLogin } from "@/features/admin/settings/live/workspace-api";
 import { PublicAnnouncementBanner } from "@/features/global-settings/components/public-announcement-banner";
-
-/**
- * Decides where a completed sign-in lands.
- *
- * A `next` parameter is honoured only when it is an in-app path *inside the
- * panel this user owns* — that blocks open-redirect abuse, and stops a stale
- * deep link in the address bar from dropping someone into an unrelated page
- * instead of their dashboard.
- */
-function safeRedirect(target: string | null, landing: string): string {
-  if (!target || !target.startsWith("/") || target.startsWith("//")) return landing;
-
-  const panelRoot = landing.split("/").slice(0, 2).join("/");
-  return target === panelRoot || target.startsWith(`${panelRoot}/`) ? target : landing;
-}
+import { safeLoginRedirect } from '../lib/safe-login-redirect';
 
 /**
  * Owns the sign-in journey: credentials → authenticator code (or first-time
@@ -43,7 +29,7 @@ export function LoginView() {
   const [enrollment, setEnrollment] = useState<EnrollmentResult | null>(null);
 
   const landingFor = (signedIn: AuthenticatedUser) =>
-    safeRedirect(searchParams.get(REDIRECT_PARAM), resolveLandingRoute(signedIn.role ?? undefined));
+    safeLoginRedirect(searchParams.get(REDIRECT_PARAM), resolveLandingRoute(signedIn.role ?? undefined));
 
   // Already signed in (e.g. a reload, or a completed sign-in) and not in the
   // middle of acknowledging recovery codes: go to the panel.

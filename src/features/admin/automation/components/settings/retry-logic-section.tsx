@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { RotateCcw, AlertTriangle, Sparkles, ShieldAlert } from "lucide-react";
-import { RetrySettings } from "../../data/settings-types";
+import type { RetrySettings } from "../../data/settings-types";
 
 interface RetryLogicSectionProps {
   settings: RetrySettings;

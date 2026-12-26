@@ -118,7 +118,7 @@ export function BillingTrendChart({
         </div>
 
         <div className="flex items-center gap-2">
-          <Select value={metric} onValueChange={(val: any) => setMetric(val)}>
+          <Select value={metric} onValueChange={(val) => setMetric(val as typeof metric)}>
             <SelectTrigger className="h-7 w-36 text-xs rounded-sm bg-background border-border">
               <SelectValue placeholder="View Metric" />
             </SelectTrigger>
@@ -151,7 +151,7 @@ export function BillingTrendChart({
               tickFormatter={(val) => (val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val.toString())}
             />
             <Tooltip
-              formatter={(value: any, name: any) => {
+              formatter={(value, name) => {
                 const label =
                   name === "invoiced"
                     ? "Invoiced"

@@ -4,6 +4,9 @@
  */
 
 "use client";
+import { useRef } from "react";
+
+import { errorMessage } from "@/lib/utils/error-message";
 
 import { useState } from "react";
 import {
@@ -35,7 +38,6 @@ interface ExceptionDetailDrawerProps {
   onSuccess?: () => void;
 }
 
-let handleSaveInvestigationInFlight = false;
 
 export function ExceptionDetailDrawer({
   exception,
@@ -43,6 +45,7 @@ export function ExceptionDetailDrawer({
   onClose,
   onSuccess,
 }: ExceptionDetailDrawerProps) {
+  const handleSaveInvestigationInFlight = useRef(false);
   const { updateReconciliationIssue } = useReconciliation();
 
   const [status, setStatus] = useState<ReconciliationStatus>(exception?.status ?? "open");
@@ -59,8 +62,8 @@ export function ExceptionDetailDrawer({
   };
 
   const handleSaveInvestigation = async () => {
-    if (handleSaveInvestigationInFlight) return;
-    handleSaveInvestigationInFlight = true;
+    if (handleSaveInvestigationInFlight.current) return;
+    handleSaveInvestigationInFlight.current = true;
     try {
       await updateReconciliationIssue(exception.id, {
         status,
@@ -72,11 +75,11 @@ export function ExceptionDetailDrawer({
       setNewNote("");
       onClose();
       if (onSuccess) onSuccess();
-    } catch (err: any) {
-      toast.error(err.message || "Failed To Update Exception");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed To Update Exception"));
     }
     finally {
-      handleSaveInvestigationInFlight = false;
+      handleSaveInvestigationInFlight.current = false;
     }
   };
 
@@ -135,7 +138,7 @@ export function ExceptionDetailDrawer({
           <div className="p-3 bg-muted/20 border border-border rounded-sm space-y-2.5">
             <div className="space-y-1">
               <Label className="text-xs font-medium text-foreground">Investigation Status</Label>
-              <Select value={status} onValueChange={(val: any) => setStatus(val)}>
+              <Select value={status} onValueChange={(val) => setStatus(val as typeof status)}>
                 <SelectTrigger className="h-8 text-xs rounded-sm bg-background border-border">
                   <SelectValue />
                 </SelectTrigger>

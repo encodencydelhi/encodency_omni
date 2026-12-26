@@ -318,7 +318,7 @@ describe("the live repository writes", () => {
     const repo = new live.LivePlansRepository();
     assert.match((await reason(repo.createPlan(input({ name: "growth" }) as never, actor))).message, /already exists/);
     assert.equal((await reason(repo.createPlan(input({ intent: "draft" }) as never, actor))).reason, "not_supported_by_backend");
-    assert.match((await reason(repo.createPlan(input({ limits: { Clients: { kind: "unlimited", value: null }, aiCredits: { kind: "fixed", value: 5 } } }) as never, actor))).message, /whole number/);
+    assert.match((await reason(repo.createPlan(input({ limits: { Clients: { kind: "fixed", value: 0 }, aiCredits: { kind: "fixed", value: 5 } } }) as never, actor))).message, /whole number/);
     assert.equal(calls.filter((call) => call.fn === "upsertPlan").length, 0, "nothing was sent");
   });
 

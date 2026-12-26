@@ -27,7 +27,7 @@ interface MockDraft {
   reviewedAt: string | null;
   reviewedBy: { id: string; name: string | null; email: string } | null;
   reviewNote: string | null;
-  media: Array<{ position: number; asset: any }>;
+  media: Array<{ position: number; asset: import("@/features/admin/content/live/media-api").MediaAssetRecord }>;
   variants: {
     id: string;
     channel: "FACEBOOK_PAGE" | "INSTAGRAM_ACCOUNT" | "LINKEDIN_ORGANIZATION" | "GOOGLE_BUSINESS_LOCATION";
@@ -192,7 +192,7 @@ export const contentRoutes: MockRoutes = {
       budget?: { amount: string; currency: string } | null;
       startDate?: string | null;
       endDate?: string | null;
-      [key: string]: any;
+      [key: string]: unknown;
     };
 
     if (!payload.name || payload.name.trim().length === 0) {
@@ -217,7 +217,6 @@ export const contentRoutes: MockRoutes = {
       revision: 1,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      ...(payload as any),
     };
 
     mockCampaigns.unshift(newCampaign);
@@ -342,7 +341,7 @@ export const contentRoutes: MockRoutes = {
       position: index,
       asset: {
         id,
-        kind: "IMAGE",
+        kind: "IMAGE" as const,
         url: `https://mock.storage/asset-${id}.png`,
         mimeType: "image/png",
         format: "png",
@@ -371,7 +370,7 @@ export const contentRoutes: MockRoutes = {
         const c = variantsMap[channel]?.content ?? null;
         return {
           id: `var-${Date.now().toString(36)}-${i}`,
-          channel: channel as any,
+          channel: channel as MockDraft["variants"][number]["channel"],
           content: c,
           effectiveContent: c ?? payload.content!,
           updatedAt: new Date().toISOString(),
@@ -427,7 +426,7 @@ export const contentRoutes: MockRoutes = {
         } else {
           draft.variants.push({
             id: `var-${Date.now().toString(36)}`,
-            channel: channel as any,
+            channel: channel as MockDraft["variants"][number]["channel"],
             content: variantData?.content ?? null,
             effectiveContent: variantData?.content ?? draft.content,
             updatedAt: new Date().toISOString(),

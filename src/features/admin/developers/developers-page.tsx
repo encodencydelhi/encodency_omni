@@ -44,9 +44,9 @@ function CreateKey({ list, companyId, onCreated }: { list: KeyList; companyId: s
   const [name, setName] = useState("");
   const [clientId, setClientId] = useState("");
   const [scopes, setScopes] = useState<string[]>(["whatsapp:read", "contacts:write", "messages:send"]);
-  const [expiry, setExpiry] = useState("365");
+  const [expiry, setExpiry] = useState("90");
   const create = useMutation({
-    mutationFn: () => apiClient.request<{ token: string }>({ method: "POST", path: base, headers: companyScopeHeaders(companyId), body: { name: name.trim(), clientId, scopes, expiresInDays: expiry === "never" ? null : Number(expiry) } }),
+    mutationFn: () => apiClient.request<{ token: string }>({ method: "POST", path: base, headers: companyScopeHeaders(companyId), body: { name: name.trim(), clientId, scopes, expiresInDays: Number(expiry) } }),
     onSuccess: (result) => { onCreated(result.token); setName(""); },
     onError: (error) => toast.error(message(error)),
   });
@@ -56,7 +56,7 @@ function CreateKey({ list, companyId, onCreated }: { list: KeyList; companyId: s
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="grid gap-1 text-xs font-semibold text-slate-600">Key name<input className={input} value={name} maxLength={80} placeholder="e.g. Website orders" onChange={(e) => setName(e.target.value)} /></label>
         <label className="grid gap-1 text-xs font-semibold text-slate-600">Client<select className={input} value={clientId} onChange={(e) => setClientId(e.target.value)}><option value="">Choose a client…</option>{list.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-        <label className="grid gap-1 text-xs font-semibold text-slate-600">Expires<select className={input} value={expiry} onChange={(e) => setExpiry(e.target.value)}><option value="30">In 30 days</option><option value="90">In 90 days</option><option value="365">In 1 year</option><option value="never">Never</option></select></label>
+        <label className="grid gap-1 text-xs font-semibold text-slate-600">Expires<select className={input} value={expiry} onChange={(e) => setExpiry(e.target.value)}><option value="30">In 30 days</option><option value="90">In 90 days</option><option value="365">In 1 year</option></select></label>
       </div>
       <fieldset>
         <legend className="mb-1 text-xs font-semibold text-slate-600">What this key may do</legend>

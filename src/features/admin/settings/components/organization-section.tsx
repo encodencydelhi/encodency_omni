@@ -14,7 +14,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { OrganizationProfile } from "../settings-data/types";
+import type { OrganizationProfile } from "../settings-data/types";
 import { useSettingsCapability } from "../settings-data/capability-provider";
 import { brandingApi, describeBrandingError } from "../live/branding-api";
 import { BRANDING_CHANGE_EVENT } from "@/features/admin/shell/admin-context";

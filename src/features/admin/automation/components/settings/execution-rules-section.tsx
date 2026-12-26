@@ -2,7 +2,7 @@
 "use client";
 
 import { Play, Gauge, Layers, Clock, ShieldCheck } from "lucide-react";
-import { ExecutionRulesSettings } from "../../data/settings-types";
+import type { ExecutionRulesSettings } from "../../data/settings-types";
 
 interface ExecutionRulesSectionProps {
   settings: ExecutionRulesSettings;

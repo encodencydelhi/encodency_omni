@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { SettingsActivityItem } from "../settings-data/types";
+import type { SettingsActivityItem } from "../settings-data/types";
 import { useScrollLock } from "@/lib/utils/scroll-lock";
 
 interface ActivityDetailDrawerProps {

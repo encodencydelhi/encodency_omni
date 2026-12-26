@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Users, Shuffle, Scale, Wifi, Clock, Plus, Trash2 } from "lucide-react";
 import { getStoredCompanyId } from "@/lib/api/tenancy-storage";
 import { teamApi } from "@/features/admin/team/live/team-api";
-import { OwnershipRoutingSettings, RoutingAgent } from "../../data/settings-types";
+import type { OwnershipRoutingSettings, RoutingAgent } from "../../data/settings-types";
 
 interface OwnershipRoutingSectionProps {
   settings: OwnershipRoutingSettings;

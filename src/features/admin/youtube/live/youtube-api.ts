@@ -130,7 +130,17 @@ export interface DateRange {
   endDate: string;
 }
 
+export type YouTubeListeningKind = 'lead' | 'opportunity' | 'competitor' | 'news' | 'irrelevant';
+export interface YouTubeListeningVideo {
+  videoId: string; title: string; description: string; channelTitle: string | null; publishedAt: string | null; thumbnail: string | null;
+  views: number | null; comments: number | null; commentsDisabled: boolean; url: string;
+  judgement: { relevance: number; kind: YouTubeListeningKind; why: string; comment: string | null } | null;
+}
+export interface YouTubeListeningResult { query: string; days: number; order: string; searchedAt: string; videos: YouTubeListeningVideo[]; aiError: string | null; tokensConsumed: number; cached: boolean; searchesLeft: number }
+
 export const youtubeApi = {
+  searchListening: (scope: YouTubeScope, body: { q: string; days: number; order: string; refresh: boolean }) => apiClient.request<YouTubeListeningResult>({ method: 'POST', path: `${BASE}/listening/search`, headers: headers(scope), body }),
+  postListeningComment: (scope: YouTubeScope, body: { videoId: string; text: string }) => apiClient.request<{ commentId: string | null; url: string }>({ method: 'POST', path: `${BASE}/listening/comment`, headers: headers(scope), body }),
   /* ---- connection / channel / consent ---- */
 
   connection: (scope: YouTubeScope, signal?: AbortSignal) => get<YouTubeConnectionResponse>(scope, "/connection", undefined, signal),

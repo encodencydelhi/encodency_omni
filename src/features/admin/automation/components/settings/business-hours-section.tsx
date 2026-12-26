@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { Clock, Moon, Sun, Calendar, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { BusinessHoursSettings } from "../../data/settings-types";
+import type { BusinessHoursSettings } from "../../data/settings-types";
 
 interface BusinessHoursSectionProps {
   settings: BusinessHoursSettings;

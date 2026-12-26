@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { teamRepository } from "./repository";
 import { TEAM_LIVE } from "./live-team";
-import { Invitation, Member, MemberActivity, TeamGroup } from "./types";
+import type { Invitation, Member, MemberActivity, TeamGroup } from "./types";
 
 interface TeamState {
   members: Member[];

@@ -265,14 +265,19 @@ export function AlertSettingsEditor({ o }: { o: MonitoringOverview }) {
   const [escEmails, setEscEmails] = useState(o.alertSettings.escalation.emails.join(", "));
   const [dirty, setDirty] = useState(false);
 
-  useEffect(() => {
-    if (dirty) return;
-    setDraft(o.alertSettings);
-    setIntervalMinutes(o.coverage.intervalMinutes);
-    setEmails(o.alertSettings.recipients.emails.join(", "));
-    setPhones(o.alertSettings.recipients.phones.join(", "));
-    setEscEmails(o.alertSettings.escalation.emails.join(", "));
-  }, [o, dirty]);
+  const [previousOverview, setPreviousOverview] = useState<readonly unknown[] | null>(null);
+  const nextOverview = [o, dirty];
+  if (previousOverview === null || nextOverview.some((value, index) => !Object.is(value, previousOverview[index]))) {
+    setPreviousOverview(nextOverview);
+
+    if (!dirty) {
+      setDraft(o.alertSettings);
+      setIntervalMinutes(o.coverage.intervalMinutes);
+      setEmails(o.alertSettings.recipients.emails.join(", "));
+      setPhones(o.alertSettings.recipients.phones.join(", "));
+      setEscEmails(o.alertSettings.escalation.emails.join(", "));
+    }
+  }
 
   const change = (patch: Partial<AlertSettings>) => { setDraft((d) => ({ ...d, ...patch })); setDirty(true); };
   const split = (v: string) => v.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);

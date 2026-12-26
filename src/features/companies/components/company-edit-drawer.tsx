@@ -82,9 +82,7 @@ export function CompanyEditDrawer({ summary, onClose }: { summary: CompanySummar
         if (active) {
           const url = res.logo?.url ?? null;
           setCurrentLogoUrl(url);
-          if (url && !summary.company.logoUrl) {
-            summary.company.logoUrl = url;
-          }
+          if (url && !summary.company.logoUrl) {          }
         }
       })
       .catch(() => {
@@ -112,9 +110,7 @@ export function CompanyEditDrawer({ summary, onClose }: { summary: CompanySummar
     try {
       const res = await brandingApi.uploadSuperAdminLogo(summary.company.id, file);
       const newLogoUrl = res.logo?.url || null;
-      setCurrentLogoUrl(newLogoUrl);
-      summary.company.logoUrl = newLogoUrl;
-      try {
+      setCurrentLogoUrl(newLogoUrl);      try {
         const bundle = ensureBundle(summary.company.id, summary.company.name);
         bundle.company.logoUrl = newLogoUrl;
         writeBundle(bundle);
@@ -133,9 +129,7 @@ export function CompanyEditDrawer({ summary, onClose }: { summary: CompanySummar
     setLogoDeleting(true);
     try {
       await brandingApi.removeSuperAdminLogo(summary.company.id);
-      setCurrentLogoUrl(null);
-      summary.company.logoUrl = null;
-      try {
+      setCurrentLogoUrl(null);      try {
         const bundle = ensureBundle(summary.company.id, summary.company.name);
         bundle.company.logoUrl = null;
         writeBundle(bundle);
@@ -188,9 +182,6 @@ export function CompanyEditDrawer({ summary, onClose }: { summary: CompanySummar
 
     try {
       await mutations.updateCompany(summary.company.id, input);
-      if (currentLogoUrl) {
-        summary.company.logoUrl = currentLogoUrl;
-      }
       await queryClient.invalidateQueries({ queryKey: companyKeys.all });
       toast.success(`${form.name.trim()} updated`);
       return true;

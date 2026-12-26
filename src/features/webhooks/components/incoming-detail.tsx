@@ -1,6 +1,8 @@
 
 "use client";
 
+import { useBrowserOrigin } from "@/lib/hooks/use-browser-location";
+
 import { isMockMode } from "@/config/env";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -34,8 +36,7 @@ export function IncomingSourceDetailPage({ sourceId }: { sourceId: string }) {
   const [rotateOpen, setRotateOpen] = useState(false);
   const setState = useWebhookMutation(environment, (input: { enabled: boolean; reason: string }) => webhooksRepository.setSourceState(environment, sourceId, input.enabled, input.reason));
   const rotate = useWebhookMutation(environment, (input: { reason: string; keepOldHours: number }) => webhooksRepository.rotateSourceSecret(environment, sourceId, input.reason, input.keepOldHours));
-  const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(window.location.origin), []);
+  const origin = useBrowserOrigin();
   const callbackUrl = source?.receiverPath && origin ? new URL(source.receiverPath, origin).toString() : "";
 
   const events = useMemo(() => snapshot.incomingEvents.filter((event) => event.sourceId === sourceId), [snapshot, sourceId]);
@@ -96,7 +97,7 @@ export function IncomingSourceDetailPage({ sourceId }: { sourceId: string }) {
           { label: "Implementation readiness", value: <State registry={READINESS} status={source.readiness} /> },
         ]} />
         {callbackUrl ? <Notice tone="info" title="Signature format matters">
-          This source-specific receiver expects a POST signed with the `X-Omni-Signature` HMAC header. For Razorpay or LinkedIn, use the provider-specific callback URL shown under Incoming Sources; those routes validate each provider's own signature format.
+          This source-specific receiver expects a POST signed with the `X-Omni-Signature` HMAC header. For Razorpay or LinkedIn, use the provider-specific callback URL shown under Incoming Sources; those routes validate each provider&apos;s own signature format.
         </Notice> : null}
         <InfoCard title="Verification, Mapping & Processing" description={source.notes} columns={1} items={[
           { label: "Verification method", value: VERIFICATION_METHOD_LABEL[source.verificationMethod] },
@@ -220,7 +221,7 @@ export function IncomingEventDetailPage({ eventId }: { eventId: string }) {
 
       {tab === "verification" ? (
         <div className="space-y-1">
-          {isMockMode ? <Notice tone="warning" title="Demo verification record">No cryptographic verification occurred in this frontend. Nothing here proves the event came from the provider. Secrets, full signatures and provider credentials are never shown.</Notice> : <Notice tone="info" title="Verified by the backend">The backend checked this event's signature before it was stored. Secrets, full signatures and provider credentials are never shown.</Notice>}
+          {isMockMode ? <Notice tone="warning" title="Demo verification record">No cryptographic verification occurred in this frontend. Nothing here proves the event came from the provider. Secrets, full signatures and provider credentials are never shown.</Notice> : <Notice tone="info" title="Verified by the backend">The backend checked this event&apos;s signature before it was stored. Secrets, full signatures and provider credentials are never shown.</Notice>}
           <InfoCard title="Verification" items={[
             { label: "Verification method", value: VERIFICATION_METHOD_LABEL[v.method] },
             { label: "Verification state", value: <State registry={VERIFICATION_STATE} status={v.state} /> },

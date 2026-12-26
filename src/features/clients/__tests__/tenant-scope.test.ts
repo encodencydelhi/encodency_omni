@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, it, mock } from "node:test";
 process.env.NEXT_PUBLIC_DATA_SOURCE = "api";
 const COMPANY = "11111111-1111-4111-8111-111111111111";
 const CLIENT = "22222222-2222-4222-8222-222222222222";
-const setPath = (pathname: string) => { (globalThis as any).window = { location: { pathname } }; };
+const setPath = (pathname: string) => { Reflect.set(globalThis, "window", { location: { pathname } }); };
 
 const { apiClient } = await import("@/lib/api/client");
 const { ApiError } = await import("@/types/api");
@@ -21,7 +21,7 @@ const { unavailableClientsProvider } = await import("../data/unavailable-provide
 const workspace = { summary: { company: { id: COMPANY } }, overview: { kind: "overview" }, team: { kind: "team" }, channels: { kind: "channels" }, websiteSeo: { kind: "seo" }, activity: { entries: [] }, settings: { staff: [] as unknown[] } };
 const provider = createApiClientsProvider(unavailableClientsProvider);
 
-beforeEach(() => { (globalThis as any).localStorage.setItem("omni_active_company_id", COMPANY); setPath("/admin/clients"); });
+beforeEach(() => { globalThis.localStorage.setItem("omni_active_company_id", COMPANY); setPath("/admin/clients"); });
 afterEach(() => mock.restoreAll());
 
 const paths = (request: ReturnType<typeof mock.method>) => request.mock.calls.map((call) => String((call.arguments[0] as { path: string }).path));
@@ -57,15 +57,15 @@ describe("Admin pages read clients through the company endpoint only", () => {
   it("an empty or malformed client id makes no request at all", async () => {
     const request = mock.method(apiClient, "request", async () => structuredClone(workspace) as never);
     for (const id of ["", "not-a-uuid"]) {
-      await assert.rejects(provider.getClient(id), (error: any) => error?.code === "NO_CLIENT_SELECTED" && error.status === 400);
+      await assert.rejects(provider.getClient(id), (error: unknown) => ApiError.isApiError(error) && error?.code === "NO_CLIENT_SELECTED" && error.status === 400);
     }
     assert.equal(request.mock.callCount(), 0);
   });
 
   it("without a selected company the Admin side makes no request either", async () => {
-    (globalThis as any).localStorage.removeItem("omni_active_company_id");
+    globalThis.localStorage.removeItem("omni_active_company_id");
     const request = mock.method(apiClient, "request", async () => structuredClone(workspace) as never);
-    await assert.rejects(provider.getOverview(CLIENT), (error: any) => error?.code === "NO_COMPANY_SELECTED" && error.status === 400);
+    await assert.rejects(provider.getOverview(CLIENT), (error: unknown) => ApiError.isApiError(error) && error?.code === "NO_COMPANY_SELECTED" && error.status === 400);
     assert.equal(request.mock.callCount(), 0);
   });
 });

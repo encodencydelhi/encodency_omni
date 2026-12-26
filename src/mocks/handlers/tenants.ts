@@ -369,7 +369,7 @@ export const tenantRoutes: MockRoutes = {
   },
 
   "PATCH /settings/organization": ({ body }) => {
-    const payload = (body ?? {}) as any;
+    const payload = (body ?? {}) as Partial<import("@/features/admin/settings/live/organization-api").UpdateOrganizationPayload>;
     return {
       id: "cmp_demo_1",
       name: payload.displayName || "Acme Media",

@@ -147,7 +147,7 @@ export function WebsiteSeoPage() {
     }
     // No category data means no check has run: show nothing rather than invented categories.
     return [] as NonNullable<typeof seo.data>["overview"]["categories"];
-  }, [seo.data?.overview]);
+  }, [seo.data]);
 
   return (
     <div className="space-y-1">

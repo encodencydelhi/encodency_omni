@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import { addDays, format } from "date-fns";
+import type {
+  Store} from "lucide-react";
 import {
   CalendarClock,
   CheckCircle2,
@@ -14,7 +16,6 @@ import {
   MessageSquare,
   Sparkles,
   Star,
-  Store,
   Trash2,
   TriangleAlert,
   Upload,

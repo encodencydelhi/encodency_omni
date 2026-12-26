@@ -5,7 +5,9 @@
 
 "use client";
 
-import { useState } from "react";
+import { errorMessage } from "@/lib/utils/error-message";
+
+import { useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -29,13 +31,15 @@ interface ApplyCreditModalProps {
   onSuccess?: () => void;
 }
 
-let handleSubmitInFlight = false;
+
 
 export function ApplyCreditModal({
-  isOpen,
+
+isOpen,
   onClose,
   onSuccess,
 }: ApplyCreditModalProps) {
+  const handleSubmitInFlight = useRef(false);
   const { accounts, invoices, applyAccountCredit } = useCreditsAndRefunds();
 
   // Accounts with credit > 0
@@ -65,8 +69,8 @@ export function ApplyCreditModal({
   };
 
   const handleSubmit = async () => {
-    if (handleSubmitInFlight) return;
-    handleSubmitInFlight = true;
+    if (handleSubmitInFlight.current) return;
+    handleSubmitInFlight.current = true;
     try {
       if (!selectedAccount) {
         toast.error("Please select a billing account with available credit");
@@ -97,11 +101,11 @@ export function ApplyCreditModal({
       setAmountMajor("");
       onClose();
       if (onSuccess) onSuccess();
-    } catch (err: any) {
-      toast.error(err.message || "Failed To Apply Account Credit");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed To Apply Account Credit"));
     }
     finally {
-      handleSubmitInFlight = false;
+      handleSubmitInFlight.current = false;
     }
   };
 
@@ -116,7 +120,7 @@ export function ApplyCreditModal({
             Apply Available Account Credit
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Deduct from company's available credit balance to satisfy an open invoice receivable.
+            Deduct from company&apos;s available credit balance to satisfy an open invoice receivable.
           </DialogDescription>
         </DialogHeader>
 

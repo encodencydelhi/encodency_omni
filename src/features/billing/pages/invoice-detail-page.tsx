@@ -5,6 +5,8 @@
 
 "use client";
 
+import { errorMessage } from "@/lib/utils/error-message";
+
 import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -130,8 +132,8 @@ export function InvoiceDetailPage({ invoiceId: propInvoiceId }: InvoiceDetailPag
                   try {
                     await issueInvoice(invoice.id);
                     toast.success(`Invoice ${invoice.number} issued`);
-                  } catch (err: any) {
-                    toast.error(err.message || "Failed To Issue Invoice");
+                  } catch (err: unknown) {
+                    toast.error(errorMessage(err, "Failed To Issue Invoice"));
                   }
                 }}
                 className="h-8 rounded-sm text-xs bg-slate-900 text-white hover:bg-slate-800 gap-1.5"

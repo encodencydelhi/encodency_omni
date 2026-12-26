@@ -42,6 +42,7 @@ export type ReportingPeriod = "7d" | "30d" | "90d";
 /* ------------------------------------------------------------------ */
 
 export interface ClientProfile {
+  revision?: number;
   displayName: string;
   industry: string;
   description: string;

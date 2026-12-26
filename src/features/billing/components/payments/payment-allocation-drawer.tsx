@@ -5,7 +5,9 @@
 
 "use client";
 
-import { useState, useMemo } from "react";
+import { errorMessage } from "@/lib/utils/error-message";
+
+import { useRef, useState, useMemo } from "react";
 import {
   Sheet,
   SheetContent,
@@ -30,14 +32,16 @@ interface PaymentAllocationDrawerProps {
   onSuccess?: () => void;
 }
 
-let handleConfirmAllocationInFlight = false;
+
 
 export function PaymentAllocationDrawer({
-  payment,
+
+payment,
   isOpen,
   onClose,
   onSuccess,
 }: PaymentAllocationDrawerProps) {
+  const handleConfirmAllocationInFlight = useRef(false);
   const { invoices } = useInvoices();
   const { allocatePayment } = usePayments();
 
@@ -82,8 +86,8 @@ export function PaymentAllocationDrawer({
   };
 
   const handleConfirmAllocation = async () => {
-    if (handleConfirmAllocationInFlight) return;
-    handleConfirmAllocationInFlight = true;
+    if (handleConfirmAllocationInFlight.current) return;
+    handleConfirmAllocationInFlight.current = true;
     try {
       if (proposedTotalMinor <= 0) {
         toast.error("Please specify at least one positive allocation amount");
@@ -108,11 +112,11 @@ export function PaymentAllocationDrawer({
       setAllocationInputs({});
       onClose();
       if (onSuccess) onSuccess();
-    } catch (err: any) {
-      toast.error(err.message || "Failed To Allocate Payment");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed To Allocate Payment"));
     }
     finally {
-      handleConfirmAllocationInFlight = false;
+      handleConfirmAllocationInFlight.current = false;
     }
   };
 

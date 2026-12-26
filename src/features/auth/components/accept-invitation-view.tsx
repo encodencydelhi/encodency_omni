@@ -4,7 +4,7 @@ import { CheckCircle2Icon, EyeIcon, EyeOffIcon, LockKeyholeIcon, MailPlusIcon, X
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ROUTES } from "@/config/routes";
+import { ROUTES, REDIRECT_PARAM } from "@/config/routes";
 import { teamApi, type InvitationValidationResponse } from "@/features/admin/team/live/team-api";
 import { acceptInvitationSchema } from "@/features/auth/schemas/login-schema";
 import { ApiError } from "@/types/api";
@@ -27,7 +27,7 @@ export function AcceptInvitationView() {
   const token = searchParams.get("token");
 
   const [validation, setValidation] = useState<InvitationValidationResponse | null>(null);
-  const [isValidating, setIsValidating] = useState(true);
+  const [isValidating, setIsValidating] = useState(Boolean(token));
 
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
@@ -36,15 +36,11 @@ export function AcceptInvitationView() {
   const [fieldErrors, setFieldErrors] = useState<{ name?: string; password?: string; confirmPassword?: string }>({});
   const [submitError, setSubmitError] = useState("");
   const [isPending, setIsPending] = useState(false);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(token ? null : { kind: "invalid" });
 
   // Step 1: Validate invitation token on mount
   useEffect(() => {
-    if (!token) {
-      setIsValidating(false);
-      setOutcome({ kind: "invalid" });
-      return;
-    }
+    if (!token) return;
 
     let cancelled = false;
     teamApi
@@ -242,7 +238,7 @@ export function AcceptInvitationView() {
               Please sign in with your password and authenticator to link this invitation to your account.
             </p>
             <Link
-              href={`${ROUTES.login}?returnTo=${encodeURIComponent(`/accept-invitation?token=${token}`)}`}
+              href={`${ROUTES.login}?${REDIRECT_PARAM}=${encodeURIComponent(`/accept-invitation?token=${token}`)}`}
               className="flex h-12 w-full items-center justify-center rounded-sm bg-primary text-sm font-semibold text-primary-foreground transition hover:bg-primary-hover"
             >
               Sign in to accept

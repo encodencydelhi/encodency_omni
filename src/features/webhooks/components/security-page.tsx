@@ -81,7 +81,7 @@ export function SecurityPage() {
         </Notice>
       ) : (
         <Notice tone="info" title="Verified by the backend">
-          Incoming signatures are checked by the backend before an event is stored. Every outgoing delivery is signed with its endpoint's secret and sent only to public HTTPS addresses. This page reads the recorded results; secrets are never shown here.
+          Incoming signatures are checked by the backend before an event is stored. Every outgoing delivery is signed with its endpoint&apos;s secret and sent only to public HTTPS addresses. This page reads the recorded results; secrets are never shown here.
         </Notice>
       )}
 

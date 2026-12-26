@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ShieldAlert, RotateCcw, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
-import { AutomationRun } from "../../data/types";
+import type { AutomationRun } from "../../data/types";
 import { PANEL } from "../shared";
 
 interface DlqFailuresViewProps {
@@ -30,7 +30,7 @@ export function DlqFailuresView({
   });
 
   const toggleSelect = (id: string) => {
-    setSelectedIds(prev => 
+    setSelectedIds(prev =>
       prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
     );
   };
@@ -90,7 +90,7 @@ export function DlqFailuresView({
 
   return (
     <div className="space-y-3">
-      
+
       {/* DLQ Banner */}
       <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs">
         <div className="flex items-start gap-3">
@@ -172,7 +172,7 @@ export function DlqFailuresView({
                 const stepIndex = run.steps.findIndex(s => s.status === "Failed" || s.status === "Partial Failure");
 
                 return (
-                  <tr 
+                  <tr
                     key={run.id}
                     className={`hover:bg-slate-50/80 transition-colors ${
                       isSelected ? "bg-blue-50/30" : ""

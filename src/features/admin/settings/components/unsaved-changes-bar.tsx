@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertCircle, Check, Loader2, Undo2 } from "lucide-react";
-import { SettingsSectionId } from "../settings-data/types";
+import type { SettingsSectionId } from "../settings-data/types";
 
 interface UnsavedChangesBarProps {
   sectionId: SettingsSectionId;

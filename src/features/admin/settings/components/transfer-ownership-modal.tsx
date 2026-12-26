@@ -32,6 +32,11 @@ export function TransferOwnershipModal({
   const [loadingMembers, setLoadingMembers] = useState(false);
 
   useEffect(() => {
+    let active = true;
+    async function load() {
+      await Promise.resolve();
+      if (!active) return;
+
     if (!open) return;
 
     const companyId = getStoredCompanyId();
@@ -40,8 +45,6 @@ export function TransferOwnershipModal({
       setSelectedAdmin("");
       return;
     }
-
-    let active = true;
     setLoadingMembers(true);
 
     teamApi
@@ -75,7 +78,8 @@ export function TransferOwnershipModal({
           setLoadingMembers(false);
         }
       });
-
+    }
+    void load();
     return () => {
       active = false;
     };

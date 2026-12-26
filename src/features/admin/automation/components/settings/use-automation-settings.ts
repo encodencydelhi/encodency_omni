@@ -3,7 +3,8 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { toast } from "sonner";
 import { automationApi } from "../../data/automation-api";
-import { AutomationSettingsState, DEFAULT_AUTOMATION_SETTINGS } from "../../data/settings-types";
+import type { AutomationSettingsState} from "../../data/settings-types";
+import { DEFAULT_AUTOMATION_SETTINGS } from "../../data/settings-types";
 
 export function useAutomationSettings() {
   const [settings, setSettings] = useState<AutomationSettingsState>(DEFAULT_AUTOMATION_SETTINGS);

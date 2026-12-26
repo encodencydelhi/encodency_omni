@@ -15,7 +15,7 @@ describe("Notifications System & Menu Contracts", () => {
     const originalRequest = apiClient.request;
 
     try {
-      apiClient.request = async () => ({
+      apiClient.request = async <T>() => ({
         items: [
           {
             id: "notif-1",
@@ -66,7 +66,7 @@ describe("Notifications System & Menu Contracts", () => {
         unreadCount: 3,
         page: 1,
         limit: 10,
-      } as any);
+      } as T);
 
       // Unread only request
       const unreadRes = await notificationService.list({ pageSize: 10, filters: { readState: "unread" } });
@@ -115,9 +115,9 @@ describe("Notifications System & Menu Contracts", () => {
     const recordedCalls: Array<{ method: string; path: string }> = [];
 
     try {
-      apiClient.request = async (spec) => {
+      apiClient.request = async <T>(spec: Parameters<typeof apiClient.request>[0]) => {
         recordedCalls.push({ method: spec.method, path: spec.path });
-        return { success: true } as any;
+        return { success: true } as T;
       };
 
       await notificationService.markRead("notif-999");

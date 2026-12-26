@@ -208,7 +208,7 @@ export function WhatsAppCampaignsView({
                     color: "#F8FAFC",
                     fontSize: "12px",
                   }}
-                  formatter={(val: any) => [`${val} messages`, activeMetricConfig.label]}
+                  formatter={(val) => [`${val} messages`, activeMetricConfig.label]}
                   labelFormatter={(_label, payload) => payload?.[0]?.payload?.fullName || _label}
                 />
                 <Bar dataKey="value" fill={activeMetricConfig.color} radius={[4, 4, 0, 0]} />

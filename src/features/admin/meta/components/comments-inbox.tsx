@@ -155,6 +155,9 @@ export function CommentsInbox({ platform, accountId }: { platform: SocialPlatfor
         <button type="button" onClick={reload} disabled={loading} className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"><RefreshCcw className={`size-3 ${loading ? "animate-spin" : ""}`} />Refresh</button>
       </div>
     </div>
+    {data.posts.length > 0 && data.posts.every((post) => !post.comments.length) && <div className="border-b border-sky-200 bg-sky-50 px-5 py-3 text-xs text-sky-900">
+      <b>No comments came back from Meta.</b> Until Meta approves this app&apos;s App Review (Advanced Access), Meta only returns comments written by people who have a role on the Meta app (admins, developers, testers). Comments from the public appear here once the review is approved.
+    </div>}
     {data.permissions.missing.length > 0 && <div className="border-b border-amber-200 bg-amber-50 px-5 py-3 text-xs text-amber-900">
       <b>Reconnect Meta to use everything here.</b> The current connection did not grant: {data.permissions.missing.join(", ")}. Go to Integrations → Meta → Reconnect and allow all permissions.{!data.permissions.canWrite && " Until then you can read comments but not reply, hide or delete."}
     </div>}

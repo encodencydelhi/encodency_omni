@@ -1726,7 +1726,7 @@ describe("superAdminAuditLogsApi (TASK-17 persisted audit logs contracts)", () =
         },
       });
 
-      const res = await notificationService.list({ pageSize: 10, filters: { readState: "unread" } as any });
+      const res = await notificationService.list({ pageSize: 10, filters: { readState: "unread" } });
       assert.equal(calls.length, 1);
       assert.equal(calls[0]!.init.method, "GET");
       assert.match(calls[0]!.url, /\/api\/v1\/notifications/);

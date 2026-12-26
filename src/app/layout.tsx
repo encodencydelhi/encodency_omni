@@ -5,6 +5,9 @@ import { APP } from "@/config/app";
 import "./globals.css";
 import "../assets/fonts/inter-subsets.css";
 
+// Every rendered document receives the fresh CSP nonce supplied by proxy.ts.
+export const dynamic = 'force-dynamic';
+
 const inter = localFont({
   src: "../assets/fonts/inter-latin.woff2",
   weight: "100 900",

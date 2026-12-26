@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { useUrlState } from "../use-url-state";
 import { useAutomationSettings } from "../settings/use-automation-settings";
-import { SettingsSectionKey } from "../../data/settings-types";
+import type { SettingsSectionKey } from "../../data/settings-types";
 
 // Section Components
 import { GeneralSection } from "../settings/general-section";
@@ -186,7 +186,7 @@ export function SettingsPage() {
           {/* Configuration Health */}
           <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-xs p-4">
             <h3 className="text-[13px] font-bold text-[#111C3A] mb-3">Configuration Health</h3>
-            
+
             <div className="flex items-center gap-3.5 mb-3">
               <div
                 className="size-20 shrink-0 rounded-full border-[5px] flex flex-col items-center justify-center shadow-2xs"

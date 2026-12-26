@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
   workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 1'
 
 permissions:
   contents: read
@@ -17,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
+      NODE_OPTIONS: --max-old-space-size=4096
       NEXT_TELEMETRY_DISABLED: '1'
       # Public data mode is explicit; CI must never silently select a mock preview.
       NEXT_PUBLIC_DATA_SOURCE: api
@@ -39,6 +42,9 @@ jobs:
         env:
           NODE_ENV: production
         timeout-minutes: 3
+      - name: Dependency security gate (production and development)
+        run: npm run security:check
+        timeout-minutes: 2
       - name: Typecheck without output or incremental cache
         run: node node_modules/typescript/bin/tsc --noEmit --incremental false --pretty false
         env:

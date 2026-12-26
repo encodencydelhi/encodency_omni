@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { Check, ChevronDown, Flag, Plus, Smile, X } from "lucide-react";
+import type { Flag} from "lucide-react";
+import { Check, ChevronDown, Plus, Smile, X } from "lucide-react";
 import type { EmojiClickData } from "emoji-picker-react";
 import { cn } from "@/lib/utils/cn";
 import { SpellCheckedInput, SpellCheckedTextarea } from "@/components/ui/spellchecked-input";

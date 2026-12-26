@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { 
-  Terminal, Search, Pause, Play, Trash2, Download, 
+import {
+  Terminal, Search, Pause, Play, Trash2, Download,
   ChevronDown, ChevronRight
 } from "lucide-react";
 import { toast } from "sonner";
-import { AutomationConsoleLog, AutomationLogLevel } from "../../data/types";
+import type { AutomationConsoleLog, AutomationLogLevel } from "../../data/types";
 import { PANEL } from "../shared";
 
 interface LiveConsoleStreamProps {
@@ -58,7 +58,7 @@ export function LiveConsoleStream({
   }, [logs]);
 
   const handleExportConsole = () => {
-    const content = filteredLogs.map(l => 
+    const content = filteredLogs.map(l =>
       `[${l.timestamp}] [${l.level.toUpperCase()}] [${l.source}] ${l.runId ? `(Run: ${l.runId}) ` : ""}${l.message} ${l.details ? JSON.stringify(l.details) : ""}`
     ).join("\n");
 
@@ -87,11 +87,11 @@ export function LiveConsoleStream({
 
   return (
     <div className={`${PANEL} flex flex-col overflow-hidden`}>
-      
+
       {/* Top Console Controls Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-[#F8FAFC] border-b border-[#E2E8F0]">
         <div className="flex flex-wrap items-center gap-2">
-          
+
           {/* Streaming Status Beacon */}
           <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-white border border-[#E2E8F0] shadow-2xs">
             <span className="relative flex size-2">
@@ -110,8 +110,8 @@ export function LiveConsoleStream({
             <button
               onClick={() => setSelectedLevel("all")}
               className={`px-2 py-1 rounded font-bold border transition-colors ${
-                selectedLevel === "all" 
-                  ? "bg-slate-100 text-[#0F172A] border-[#CBD5E1]" 
+                selectedLevel === "all"
+                  ? "bg-slate-100 text-[#0F172A] border-[#CBD5E1]"
                   : "text-[#64748B] border-transparent hover:text-[#0F172A] hover:bg-slate-50"
               }`}
             >
@@ -166,12 +166,12 @@ export function LiveConsoleStream({
 
         {/* Console Action Tools */}
         <div className="flex items-center gap-2">
-          
+
           <button
             onClick={onToggleStreaming}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10.5px] font-mono font-bold border transition-colors ${
-              isStreaming 
-                ? "bg-white hover:bg-slate-50 text-[#334155] border-[#E2E8F0] shadow-2xs" 
+              isStreaming
+                ? "bg-white hover:bg-slate-50 text-[#334155] border-[#E2E8F0] shadow-2xs"
                 : "bg-emerald-50 hover:bg-emerald-100 text-[#065F46] border-[#A7F3D0]"
             }`}
           >
@@ -208,22 +208,22 @@ export function LiveConsoleStream({
           filteredLogs.map((log) => {
             const badgeClass = getLevelBadge(log.level);
             const isExpanded = expandedLogIds[log.id] ?? false;
-            const timeFormatted = new Date(log.timestamp).toLocaleTimeString("en-US", { 
-              hour12: false, 
-              hour: "2-digit", 
-              minute: "2-digit", 
-              second: "2-digit", 
-              fractionalSecondDigits: 3 
+            const timeFormatted = new Date(log.timestamp).toLocaleTimeString("en-US", {
+              hour12: false,
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+              fractionalSecondDigits: 3
             });
 
             return (
-              <div 
-                key={log.id} 
+              <div
+                key={log.id}
                 className="group hover:bg-white hover:shadow-2xs px-2.5 py-2.5 transition-colors border-b border-[#E2E8F0]"
               >
                 <div className="flex flex-wrap items-baseline gap-2">
                   <span className="text-[#94A3B8] text-[10px] shrink-0 font-medium">{timeFormatted}</span>
-                  
+
                   <span className={`px-1.5 py-0.2 rounded text-[9.5px] font-bold border uppercase shrink-0 ${badgeClass}`}>
                     {log.level}
                   </span>

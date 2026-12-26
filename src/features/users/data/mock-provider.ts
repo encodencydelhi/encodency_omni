@@ -476,7 +476,7 @@ export const mockUsersProvider = {
   async changeMembershipRole(input: ChangeRoleInput): Promise<UserAggregate> {
     await sleep(150);
     const all = getAllRawUsers();
-    let targetUser = all.find((u) => u.memberships.some((m) => m.id === input.membershipId));
+    const targetUser = all.find((u) => u.memberships.some((m) => m.id === input.membershipId));
     if (!targetUser) {
       throw new ApiError({ code: "NOT_FOUND", status: 404, message: "Membership not found." });
     }
@@ -517,7 +517,7 @@ export const mockUsersProvider = {
   async updateClientAccess(input: UpdateClientAccessInput): Promise<UserAggregate> {
     await sleep(150);
     const all = getAllRawUsers();
-    let targetUser = all.find((u) => u.memberships.some((m) => m.id === input.membershipId));
+    const targetUser = all.find((u) => u.memberships.some((m) => m.id === input.membershipId));
     if (!targetUser) {
       throw new ApiError({ code: "NOT_FOUND", status: 404, message: "Membership not found." });
     }
@@ -561,7 +561,7 @@ export const mockUsersProvider = {
   async suspendMembership(membershipId: string, reason?: string): Promise<UserAggregate> {
     await sleep(180);
     const all = getAllRawUsers();
-    let targetUser = all.find((u) => u.memberships.some((m) => m.id === membershipId));
+    const targetUser = all.find((u) => u.memberships.some((m) => m.id === membershipId));
     if (!targetUser) {
       throw new ApiError({ code: "NOT_FOUND", status: 404, message: "Membership not found." });
     }
@@ -617,7 +617,7 @@ export const mockUsersProvider = {
   async reactivateMembership(membershipId: string): Promise<UserAggregate> {
     await sleep(150);
     const all = getAllRawUsers();
-    let targetUser = all.find((u) => u.memberships.some((m) => m.id === membershipId));
+    const targetUser = all.find((u) => u.memberships.some((m) => m.id === membershipId));
     if (!targetUser) {
       throw new ApiError({ code: "NOT_FOUND", status: 404, message: "Membership not found." });
     }
@@ -654,7 +654,7 @@ export const mockUsersProvider = {
   async removeMembership(input: RemoveMembershipInput): Promise<UserAggregate> {
     await sleep(200);
     const all = getAllRawUsers();
-    let targetUser = all.find((u) => u.memberships.some((m) => m.id === input.membershipId));
+    const targetUser = all.find((u) => u.memberships.some((m) => m.id === input.membershipId));
     if (!targetUser) {
       throw new ApiError({ code: "NOT_FOUND", status: 404, message: "Membership not found." });
     }

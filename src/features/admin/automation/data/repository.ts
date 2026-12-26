@@ -1,13 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- repository preserves versioned workflow JSON compatibility */
-import { 
-  AutomationWorkflow, 
-  AutomationRun, 
-  AutomationTemplate, 
+import type {
+  AutomationWorkflow,
+  AutomationRun,
+  AutomationTemplate,
   AutomationAnalytics,
   AutomationConsoleLog,
   AutomationHealthMetrics
 } from "./types";
-import { AutomationSettingsState } from "./settings-types";
+import type { AutomationSettingsState } from "./settings-types";
 
 export interface AutomationRepository {
   // Workflows

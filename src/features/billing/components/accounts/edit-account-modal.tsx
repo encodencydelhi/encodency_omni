@@ -4,6 +4,9 @@
  */
 
 "use client";
+import { useRef } from "react";
+
+import { errorMessage } from "@/lib/utils/error-message";
 
 import { useState, useEffect } from "react";
 import {
@@ -30,7 +33,6 @@ interface EditAccountModalProps {
   onSuccess?: () => void;
 }
 
-let handleSubmitInFlight = false;
 
 export function EditAccountModal({
   account,
@@ -38,6 +40,7 @@ export function EditAccountModal({
   onClose,
   onSuccess,
 }: EditAccountModalProps) {
+  const handleSubmitInFlight = useRef(false);
   const { updateBillingAccount } = useBillingAccounts();
 
   const [legalName, setLegalName] = useState<string>("");
@@ -47,7 +50,11 @@ export function EditAccountModal({
   const [taxId, setTaxId] = useState<string>("");
   const [paymentTerms, setPaymentTerms] = useState<BillingAccount["paymentTerms"]>("Net 30");
 
-  useEffect(() => {
+  const [previousAccount, setPreviousAccount] = useState<readonly unknown[] | null>(null);
+  const nextAccount = [account];
+  if (previousAccount === null || nextAccount.some((value, index) => !Object.is(value, previousAccount[index]))) {
+    setPreviousAccount(nextAccount);
+
     if (account) {
       setLegalName(account.legalName);
       setBillingEmail(account.billingEmail);
@@ -56,13 +63,14 @@ export function EditAccountModal({
       setTaxId(account.taxId ?? "");
       setPaymentTerms(account.paymentTerms);
     }
-  }, [account]);
+
+  }
 
   if (!account) return null;
 
   const handleSubmit = async () => {
-    if (handleSubmitInFlight) return;
-    handleSubmitInFlight = true;
+    if (handleSubmitInFlight.current) return;
+    handleSubmitInFlight.current = true;
     try {
       if (!legalName.trim()) {
         toast.error("Legal billing entity name is required");
@@ -85,11 +93,11 @@ export function EditAccountModal({
       toast.success("Billing account identity and terms updated successfully");
       onClose();
       if (onSuccess) onSuccess();
-    } catch (err: any) {
-      toast.error(err.message || "Failed To Update Billing Account");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed To Update Billing Account"));
     }
     finally {
-      handleSubmitInFlight = false;
+      handleSubmitInFlight.current = false;
     }
   };
 
@@ -152,7 +160,7 @@ export function EditAccountModal({
 
             <div className="space-y-1.5">
               <Label className="text-xs font-medium text-foreground">Payment Terms</Label>
-              <Select value={paymentTerms} onValueChange={(val: any) => setPaymentTerms(val)}>
+              <Select value={paymentTerms} onValueChange={(val) => setPaymentTerms(val as typeof paymentTerms)}>
                 <SelectTrigger className="h-8 text-xs rounded-sm bg-background border-border">
                   <SelectValue />
                 </SelectTrigger>

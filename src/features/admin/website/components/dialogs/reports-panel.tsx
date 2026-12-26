@@ -149,9 +149,24 @@ function GenerateTab({ clientId, presetType, presetPageId }: { clientId: string;
   const [table, setTable] = useState("");
   const [lastId, setLastId] = useState<string | null>(null);
 
-  useEffect(() => { if (presetType) setType(presetType); }, [presetType]);
-  useEffect(() => { if (presetPageId) setPageId(presetPageId); }, [presetPageId]);
-  useEffect(() => { setTable(""); }, [type, format]);
+  const [previousType, setPreviousType] = useState<readonly unknown[] | null>(null);
+  const nextType = [presetType];
+  if (previousType === null || nextType.some((value, index) => !Object.is(value, previousType[index]))) {
+    setPreviousType(nextType);
+    if (presetType) setType(presetType);
+  }
+  const [previousPage, setPreviousPage] = useState<readonly unknown[] | null>(null);
+  const nextPage = [presetPageId];
+  if (previousPage === null || nextPage.some((value, index) => !Object.is(value, previousPage[index]))) {
+    setPreviousPage(nextPage);
+    if (presetPageId) setPageId(presetPageId);
+  }
+  const [previousTable, setPreviousTable] = useState<readonly unknown[] | null>(null);
+  const nextTable = [type, format];
+  if (previousTable === null || nextTable.some((value, index) => !Object.is(value, previousTable[index]))) {
+    setPreviousTable(nextTable);
+    setTable("");
+  }
 
   const current = useMemo(() => reports.data?.find((r) => r.id === lastId) ?? null, [reports.data, lastId]);
   const needsPage = type === "page";
@@ -400,7 +415,12 @@ type Tab = "generate" | "history" | "schedules";
 
 export function ReportsPanel({ clientId, presetType, presetPageId, initialTab = "generate" }: { clientId: string; presetType?: ReportTypeKey; presetPageId?: string; initialTab?: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab);
-  useEffect(() => setTab(initialTab), [initialTab]);
+  const [previousTab, setPreviousTab] = useState<readonly unknown[] | null>(null);
+  const nextTab = [initialTab];
+  if (previousTab === null || nextTab.some((value, index) => !Object.is(value, previousTab[index]))) {
+    setPreviousTab(nextTab);
+setTab(initialTab);
+  }
   return (
     <div className="space-y-3">
       <SegmentedControl<Tab>

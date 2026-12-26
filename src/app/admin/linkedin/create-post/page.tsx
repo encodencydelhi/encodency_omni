@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, ArrowLeft, BarChart2, CalendarClock, CalendarDays, FileText, ImageIcon, Loader2, Plus, Send, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { useTenancyContext } from "@/lib/api/tenancy-context";
@@ -54,7 +54,9 @@ function LinkedInCreatePost() {
   const mappedResources = linkedinStatus?.resources.filter((resource) => resource.resourceType === LINKEDIN_CHANNEL) ?? [];
   const [selectedMappingId, setSelectedMappingId] = useState("");
   const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
+  const searchParams = useSearchParams();
+  const [editedContent, setContent] = useState<string | null>(null);
+  const content = editedContent ?? searchParams.get("text")?.slice(0, 3000) ?? "";
   const [scheduleForLater, setScheduleForLater] = useState(false);
   const [scheduledFor, setScheduledFor] = useState(() => toDatetimeLocal(new Date(Date.now() + 10 * 60 * 1000)));
   const [isSaving, setIsSaving] = useState(false);
@@ -70,10 +72,7 @@ function LinkedInCreatePost() {
   const [eventUrn, setEventUrn] = useState("");
   const [uploading, setUploading] = useState(0);
   // "Write this post" from AI post insights opens this page with the idea's opening line (?text=...).
-  useEffect(() => {
-    const seed = new URLSearchParams(window.location.search).get("text");
-    if (seed) setContent((current) => current || seed.slice(0, 3000));
-  }, []);
+
 
   // The page's events load only when the Event format is chosen.
   useEffect(() => {

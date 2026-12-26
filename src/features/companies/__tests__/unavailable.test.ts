@@ -1,3 +1,4 @@
+import { ApiError } from "@/types/api";
 /**
  * With mock mode off the repository resolves to the real API provider
  * (`GET /super-admin/companies[/:id]`) with the demo provider injected as the
@@ -27,12 +28,12 @@ describe("api mode", () => {
       async () => {
         await companiesRepository.listCompanies({});
       },
-      (err: any) => err.code === "NETWORK_ERROR" || err.status === 0
+      (err: unknown) => ApiError.isApiError(err) && (err.code === "NETWORK_ERROR" || err.status === 0)
     );
   });
 
   it("never serves a demo company: a demo id is 'not connected' (503), not sample data", async () => {
-    await assert.rejects(companiesRepository.getCompany("cmp_namo-gange-trust"), (err: any) => err.status === 503);
+    await assert.rejects(companiesRepository.getCompany("cmp_namo-gange-trust"), (err: unknown) => ApiError.isApiError(err) && err.status === 503);
   });
 
   it("shows an empty portfolio, not the demo one, when the backend has no companies", async () => {
@@ -43,6 +44,6 @@ describe("api mode", () => {
 
   it("has no demo reset and reports 'not connected' for what the backend does not serve yet", async () => {
     assert.equal(companiesRepository.resetDemoData, undefined);
-    await assert.rejects(companiesRepository.addNote("00000000-0000-4000-8000-000000000001", { body: "x" } as never, {} as never), (err: any) => err.status === 503);
+    await assert.rejects(companiesRepository.addNote("00000000-0000-4000-8000-000000000001", { body: "x" } as never, {} as never), (err: unknown) => ApiError.isApiError(err) && err.status === 503);
   });
 });

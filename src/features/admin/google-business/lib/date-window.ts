@@ -75,7 +75,6 @@ export function resolveWindow(period: Period, latestReported: string | null, tod
   const oldest = addDays(today, -(MAX_HISTORY_DAYS - 1));
   let start: string;
   let end: string;
-  let label: string;
   let resolved: Period = period;
 
   switch (period) {
@@ -117,7 +116,7 @@ export function resolveWindow(period: Period, latestReported: string | null, tod
     }
   }
 
-  label = resolved === "custom" ? formatRange(start, end) : PRESET_LABEL[resolved as Exclude<Period, "custom">];
+  const label = resolved === "custom" ? formatRange(start, end) : PRESET_LABEL[resolved as Exclude<Period, "custom">];
   const days = daysBetween(start, end);
   const previousEndDate = addDays(start, -1);
   const previousStartDate = addDays(previousEndDate, -(days - 1));

@@ -501,7 +501,7 @@ function InviteUserWizardDemo({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setStep((s) => (s - 1) as any)}
+                onClick={() => setStep((s) => (s - 1) as typeof step)}
                 className="text-xs gap-1"
               >
                 <ChevronLeftIcon className="size-3.5" />
@@ -525,7 +525,7 @@ function InviteUserWizardDemo({
                 variant="default"
                 size="sm"
                 disabled={step === 1 ? !canProceedStep1 : step === 2 ? !canProceedStep2 : false}
-                onClick={() => setStep((s) => (s + 1) as any)}
+                onClick={() => setStep((s) => (s + 1) as typeof step)}
                 className="text-xs gap-1 ml-auto"
               >
                 <span>Continue</span>

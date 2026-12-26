@@ -55,11 +55,16 @@ export function AddMembershipModal({
   const [clientAccessScope, setClientAccessScope] = useState<"all" | "selected">("all");
   const [selectedClientIds, setSelectedClientIds] = useState<string[]>([]);
 
-  useEffect(() => {
+  const [previousUser, setPreviousUser] = useState<readonly unknown[] | null>(null);
+  const nextUser = [user];
+  if (previousUser === null || nextUser.some((value, index) => !Object.is(value, previousUser[index]))) {
+    setPreviousUser(nextUser);
+
     if (user) {
       setSelectedUserId(user.identity.id);
     }
-  }, [user]);
+
+  }
 
   const allRawUsers = useUsersDirectory();
   const liveClients = useCompanyClients(companyId);

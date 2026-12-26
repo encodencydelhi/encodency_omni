@@ -461,8 +461,7 @@ function WizardBody({ initialCompanyId, onClose }: { initialCompanyId?: string; 
   }, [created, draft]);
 
   // Auto-select company context if not selected yet
-  useEffect(() => {
-    if (!draft.companyId) {
+  if (!draft.companyId) {
       if (defaultCompanyId) {
         setDraft((prev) => ({ ...prev, companyId: defaultCompanyId }));
       } else if (companies.data && companies.data.length > 0) {
@@ -475,8 +474,7 @@ function WizardBody({ initialCompanyId, onClose }: { initialCompanyId?: string; 
           setDraft((prev) => ({ ...prev, companyId: matched.id }));
         }
       }
-    }
-  }, [companies.data, defaultCompanyId, draft.companyId]);
+  }
 
   const update = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
 

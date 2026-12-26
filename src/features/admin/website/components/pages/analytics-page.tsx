@@ -132,7 +132,7 @@ export function WebsiteAnalyticsPage() {
   const sortedTrend = useMemo(() => {
     if (!analytics.data?.trend) return [];
     return [...analytics.data.trend].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-  }, [analytics.data?.trend]);
+  }, [analytics.data]);
 
   if (analytics.isLoading || capabilities.isLoading) {
     return (

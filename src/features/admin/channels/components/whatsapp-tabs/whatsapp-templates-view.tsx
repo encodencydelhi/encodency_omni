@@ -183,7 +183,7 @@ export function WhatsAppTemplatesView({
                   }}
                   labelStyle={{ fontWeight: 700, color: "#94A3B8", marginBottom: "4px" }}
                   itemStyle={{ color: "#F1F5F9" }}
-                  formatter={(val: any) => [`${val} messages`, "Total Volume"]}
+                  formatter={(val) => [`${val} messages`, "Total Volume"]}
                   labelFormatter={(_label, payload) => payload?.[0]?.payload?.fullName || _label}
                 />
                 <Bar dataKey="messages" radius={[0, 4, 4, 0]}>

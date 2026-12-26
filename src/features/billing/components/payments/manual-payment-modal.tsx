@@ -4,6 +4,9 @@
  */
 
 "use client";
+import { useRef } from "react";
+
+import { errorMessage } from "@/lib/utils/error-message";
 
 import { useState } from "react";
 import {
@@ -30,13 +33,13 @@ interface ManualPaymentModalProps {
   onSuccess?: () => void;
 }
 
-let handleSubmitInFlight = false;
 
 export function ManualPaymentModal({
   isOpen,
   onClose,
   onSuccess,
 }: ManualPaymentModalProps) {
+  const handleSubmitInFlight = useRef(false);
   const { accounts } = useBillingAccounts();
   const { recordManualPayment } = usePayments();
 
@@ -49,8 +52,8 @@ export function ManualPaymentModal({
   const selectedAccount = accounts.find((a) => a.id === selectedAccountId) ?? accounts[0];
 
   const handleSubmit = async () => {
-    if (handleSubmitInFlight) return;
-    handleSubmitInFlight = true;
+    if (handleSubmitInFlight.current) return;
+    handleSubmitInFlight.current = true;
     try {
       if (!selectedAccount) {
         toast.error("Please Select A Valid Billing Account");
@@ -82,11 +85,11 @@ export function ManualPaymentModal({
       setNotes("");
       onClose();
       if (onSuccess) onSuccess();
-    } catch (err: any) {
-      toast.error(err.message || "Failed To Record Payment");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed To Record Payment"));
     }
     finally {
-      handleSubmitInFlight = false;
+      handleSubmitInFlight.current = false;
     }
   };
 

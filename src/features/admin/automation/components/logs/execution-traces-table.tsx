@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { 
-  Search, Calendar, Download, RotateCcw, Copy, 
+import {
+  Search, Calendar, Download, RotateCcw, Copy,
   Share2, MessageCircle, Landmark, Globe2, Bot, Check
 } from "lucide-react";
 import { toast } from "sonner";
-import { AutomationRun, AutomationWorkflow } from "../../data/types";
+import type { AutomationRun, AutomationWorkflow } from "../../data/types";
 import { PANEL } from "../shared";
 
 interface ExecutionTracesTableProps {
@@ -65,7 +65,7 @@ export function ExecutionTracesTable({
   }, [runs, selectedWorkflow, selectedStatus, selectedChannel, searchQuery]);
 
   const toggleSelectRun = (id: string) => {
-    setSelectedRunIds(prev => 
+    setSelectedRunIds(prev =>
       prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
     );
   };
@@ -170,13 +170,13 @@ export function ExecutionTracesTable({
 
   return (
     <div className="space-y-1">
-      
+
       {/* Top Filter Bar */}
       <div className="flex flex-col rounded-xl border border-[#E6EBF4] bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_10px_28px_-18px_rgba(16,24,40,0.28)] transition-shadow duration-200 hover:shadow-[0_1px_2px_rgba(16,24,40,0.06),0_16px_32px_-20px_rgba(16,24,40,0.45)] lg:flex-row lg:items-center lg:justify-between lg:gap-2">
-        
+
         {/* Dropdown Filters Group */}
         <div className="flex flex-wrap items-center gap-2">
-          
+
           {/* Date Range Selector */}
           <div className="flex items-center gap-1.5 border border-[#E2E8F0] bg-white rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium text-[#111C3A]">
             <Calendar className="size-3.5 text-[#64748B]" />
@@ -403,11 +403,11 @@ export function ExecutionTracesTable({
                       </td>
 
                       <td className="px-2 py-2 text-[#64748B]">
-                        {new Date(run.startedAt).toLocaleString("en-US", { 
-                          month: "short", 
-                          day: "numeric", 
-                          hour: "2-digit", 
-                          minute: "2-digit" 
+                        {new Date(run.startedAt).toLocaleString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit"
                         })}
                       </td>
 
@@ -436,7 +436,7 @@ export function ExecutionTracesTable({
                           >
                             Inspect
                           </button>
-                          
+
                           {(run.status === "Failed" || run.status === "Partial Failure") && (
                             <button
                               onClick={() => onRetryRun(run.id)}

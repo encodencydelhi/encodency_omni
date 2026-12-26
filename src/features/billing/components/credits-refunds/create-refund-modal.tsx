@@ -5,7 +5,9 @@
 
 "use client";
 
-import { useState } from "react";
+import { errorMessage } from "@/lib/utils/error-message";
+
+import { useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -29,13 +31,15 @@ interface CreateRefundModalProps {
   onSuccess?: () => void;
 }
 
-let handleSubmitInFlight = false;
+
 
 export function CreateRefundModal({
-  isOpen,
+
+isOpen,
   onClose,
   onSuccess,
 }: CreateRefundModalProps) {
+  const handleSubmitInFlight = useRef(false);
   const { payments } = usePayments();
   const { requestRefund } = useCreditsAndRefunds();
 
@@ -54,8 +58,8 @@ export function CreateRefundModal({
   };
 
   const handleSubmit = async () => {
-    if (handleSubmitInFlight) return;
-    handleSubmitInFlight = true;
+    if (handleSubmitInFlight.current) return;
+    handleSubmitInFlight.current = true;
     try {
       if (!selectedPayment) {
         toast.error("Please Select An Eligible Payment");
@@ -92,11 +96,11 @@ export function CreateRefundModal({
       setReason("");
       onClose();
       if (onSuccess) onSuccess();
-    } catch (err: any) {
-      toast.error(err.message || "Failed To Submit Refund Request");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed To Submit Refund Request"));
     }
     finally {
-      handleSubmitInFlight = false;
+      handleSubmitInFlight.current = false;
     }
   };
 

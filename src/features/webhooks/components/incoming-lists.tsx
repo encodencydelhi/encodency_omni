@@ -1,6 +1,8 @@
 
 "use client";
 
+import { useBrowserOrigin } from "@/lib/hooks/use-browser-location";
+
 import { isMockMode } from "@/config/env";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -53,8 +55,7 @@ function IncomingSummary() {
 }
 
 function ProviderCallbackUrls() {
-  const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(window.location.origin), []);
+  const origin = useBrowserOrigin();
 
   const callbacks = [
     { name: "Razorpay", purpose: "Payment and billing event receiver", path: "/api/v1/webhooks/billing" },
@@ -65,7 +66,7 @@ function ProviderCallbackUrls() {
   return (
     <SectionCard title="Provider Callback URLs" description="Copy the matching URL into that provider's webhook settings. These receive events in Media360; they are different from outgoing endpoint URLs.">
       <Notice tone="warning" title="Running locally">
-        These localhost URLs work only from your computer. Razorpay and LinkedIn need a public HTTPS URL; during local development, expose this app through a secure tunnel and replace localhost with that tunnel's domain.
+        These localhost URLs work only from your computer. Razorpay and LinkedIn need a public HTTPS URL; during local development, expose this app through a secure tunnel and replace localhost with that tunnel&apos;s domain.
       </Notice>
       <div className="mt-3 divide-y divide-border">
         {callbacks.map((callback) => {

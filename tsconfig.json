@@ -44,7 +44,9 @@
     ".next-prodcheck/types/**/*.ts",
     ".next-prodcheck/dev/types/**/*.ts",
     ".next-engineering-validation/types/**/*.ts",
-    ".next-engineering-validation/dev/types/**/*.ts"
+    ".next-engineering-validation/dev/types/**/*.ts",
+    ".next-security/types/**/*.ts",
+    ".next-security/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

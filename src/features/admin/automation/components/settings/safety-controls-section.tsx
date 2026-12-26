@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ShieldAlert, ShieldCheck, Zap, AlertTriangle, PauseCircle, Trash2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
-import { SafetySettings } from "../../data/settings-types";
+import type { SafetySettings } from "../../data/settings-types";
 import { useScrollLock } from "@/lib/utils/scroll-lock";
 import { automationApi } from "../../data/automation-api";
 

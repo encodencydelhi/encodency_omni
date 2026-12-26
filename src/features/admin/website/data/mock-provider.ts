@@ -245,10 +245,10 @@ export class MockWebsiteProvider implements WebsiteDataProvider {
   async analyzeCompetitor(): Promise<CompetitorData> { throw new ServiceUnavailableError("Competitors", "Use live API mode to analyze competitors."); }
   async analyzeCompetitorWithAi(): Promise<CompetitorAiRun> { throw new ServiceUnavailableError("Competitors", "Use live API mode for AI competitor analysis."); }
   async deleteCompetitor(): Promise<{ deleted: boolean }> { throw new ServiceUnavailableError("Competitors", "Use live API mode to archive competitors."); }
-  async getTracking(): Promise<AnalyticsData & any> { throw new ServiceUnavailableError("Tracking", "Use live API mode to read persisted tracking events."); }
-  async getTrackingSnippet(): Promise<any> { throw new ServiceUnavailableError("Tracking", "Use live API mode to manage tracking."); }
-  async verifyTracking(): Promise<any> { throw new ServiceUnavailableError("Tracking", "Use live API mode to verify tracking."); }
-  async updateTrackingSettings(): Promise<any> { throw new ServiceUnavailableError("Tracking", "Use live API mode to update tracking settings."); }
+  async getTracking(): ReturnType<WebsiteDataProvider['getTracking']> { throw new ServiceUnavailableError("Tracking", "Use live API mode to read persisted tracking events."); }
+  async getTrackingSnippet(): ReturnType<WebsiteDataProvider['getTrackingSnippet']> { throw new ServiceUnavailableError("Tracking", "Use live API mode to manage tracking."); }
+  async verifyTracking(): ReturnType<WebsiteDataProvider['verifyTracking']> { throw new ServiceUnavailableError("Tracking", "Use live API mode to verify tracking."); }
+  async updateTrackingSettings(): ReturnType<WebsiteDataProvider['updateTrackingSettings']> { throw new ServiceUnavailableError("Tracking", "Use live API mode to update tracking settings."); }
 
   async getBacklinkAnalysis(clientId: string): Promise<BacklinkData[]> {
     await delay(120);

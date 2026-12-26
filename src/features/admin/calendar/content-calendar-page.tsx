@@ -138,7 +138,7 @@ function MockContentCalendarPage() {
                   <div className="bg-white rounded-sm border shadow-sm p-3">
                      <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2">
-                           <h2 className="text-[14px] font-semibold text-foreground">Today's Schedule</h2>
+                           <h2 className="text-[14px] font-semibold text-foreground">Today&apos;s Schedule</h2>
                            <span className="flex items-center justify-center size-[18px] rounded-sm bg-gray-100 text-[10px] font-semibold text-gray-700">3</span>
                         </div>
                         <button className="text-[11px] font-semibold text-[#EB0711] hover:underline flex items-center gap-1">View all &rarr;</button>

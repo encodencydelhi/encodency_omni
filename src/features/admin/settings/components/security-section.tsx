@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
-import { SecurityPolicy, SecuritySummary } from "../settings-data/types";
+import type { SecurityPolicy, SecuritySummary } from "../settings-data/types";
 import { useSettingsCapability } from "../settings-data/capability-provider";
 
 interface SecuritySectionProps {

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Globe, MessageSquare, Settings, Terminal, User } from "lucide-react";
 import { getStoredCompanyId } from "@/lib/api/tenancy-storage";
 import { teamApi } from "@/features/admin/team/live/team-api";
-import { GeneralSettings } from "../../data/settings-types";
+import type { GeneralSettings } from "../../data/settings-types";
 
 interface GeneralSectionProps {
   settings: GeneralSettings;

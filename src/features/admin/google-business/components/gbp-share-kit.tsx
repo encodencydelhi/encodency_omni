@@ -44,34 +44,31 @@ function ShareKitBody({ onOpenChange, defaultLocationId }: { onOpenChange: (open
   const live = gbpRepository.mode === "live";
   const [locationId, setLocationId] = useState(defaultLocationId ?? (selected !== ALL_LOCATIONS ? selected : locations[0]?.locationId ?? ""));
   const [target, setTarget] = useState<Target>("review");
-  const [kit, setKit] = useState<GbpShareKit | null>(null);
+  const [remoteKit, setKit] = useState<GbpShareKit | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [phone, setPhone] = useState("");
   const location = locations.find((item) => item.locationId === locationId);
+  const kit = live ? remoteKit : { resourceMappingId: locationId, title: location?.profile.title ?? null, reviewUrl: location?.newReviewUri ?? null, mapsUrl: location?.mapsUri ?? null, reviewQr: null, mapsQr: null };
   const name = kit?.title ?? location?.profile.title ?? "our business";
 
   useEffect(() => {
     if (!locationId) return;
-    if (!live) {
-      // Sample data: links only (QR images come from the backend in live mode).
-      setKit({ resourceMappingId: locationId, title: location?.profile.title ?? null, reviewUrl: location?.newReviewUri ?? null, mapsUrl: location?.mapsUri ?? null, reviewQr: null, mapsQr: null });
-      return;
-    }
+    if (!live) return;
     const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-    setKit(null);
-    googleBusinessApi
-      .getShareKit(locationId, controller.signal)
-      .then(setKit)
+    Promise.resolve().then(() => {
+      if (controller.signal.aborted) return null;
+      setLoading(true);
+      setError(null);
+      setKit(null);
+      return googleBusinessApi.getShareKit(locationId, controller.signal);
+    })
+      .then((value) => { if (!controller.signal.aborted) setKit(value); })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "Google did not return the links.");
       })
       .finally(() => !controller.signal.aborted && setLoading(false));
     return () => controller.abort();
-    // Refetch only when the location changes; the sample-mode fallback reads the location it had then.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locationId, live]);
 
   const url = target === "review" ? kit?.reviewUrl ?? null : kit?.mapsUrl ?? null;
@@ -105,7 +102,8 @@ function ShareKitBody({ onOpenChange, defaultLocationId }: { onOpenChange: (open
       return;
     }
     const safe = (text: string) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safe(name)} QR</title><style>body{font-family:Arial,sans-serif;text-align:center;margin:48px;color:#202124}h1{font-size:30px;margin:0 0 8px}p{font-size:18px;color:#5F6368;margin:0 0 28px}img{width:420px;height:420px}small{display:block;margin-top:20px;color:#80868B;font-size:13px;word-break:break-all}</style></head><body><h1>${safe(name)}</h1><p>${safe(COPY[target].headline)}</p><img src="${qr.png}" alt="QR code"><small>${safe(url ?? "")}</small><script>window.onload=function(){window.print()}<\/script></body></html>`);
+    win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safe(name)} QR</title><style>body{font-family:Arial,sans-serif;text-align:center;margin:48px;color:#202124}h1{font-size:30px;margin:0 0 8px}p{font-size:18px;color:#5F6368;margin:0 0 28px}img{width:420px;height:420px}small{display:block;margin-top:20px;color:#80868B;font-size:13px;word-break:break-all}</style></head><body><h1>${safe(name)}</h1><p>${safe(COPY[target].headline)}</p><img src="${safe(qr.png)}" alt="QR code"><small>${safe(url ?? "")}</small></body></html>`);
+    win.onload = () => win.print();
     win.document.close();
   };
 

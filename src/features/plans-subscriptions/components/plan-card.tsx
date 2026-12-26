@@ -10,7 +10,7 @@ import { routes } from "../data/config";
 import type { PlanSummary } from "../data/types";
 import { money } from "../lib/money";
 import { PlanStatusBadge, VersionStatusBadge } from "./badges";
-import { usePlanActions } from "./use-plan-actions";
+import type { usePlanActions } from "./use-plan-actions";
 
 /**
  * A plan as an admin configuration card - not a marketing price card. Every card

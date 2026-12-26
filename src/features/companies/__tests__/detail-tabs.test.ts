@@ -1,3 +1,4 @@
+import { ApiError } from "@/types/api";
 /**
  * The company detail tabs in API mode: overview, subscription, billing, activity and security are built from the
  * backend's own endpoints. They used to wait on the demo provider too, which now refuses every call ("not connected"),
@@ -185,7 +186,7 @@ describe("company detail tabs (api mode)", () => {
   });
 
   it("subscription of a company with none says so honestly", async () => {
-    await assert.rejects(companiesRepository.getSubscription(NO_SUBSCRIPTION_ID), (err: any) => err.code === "UNKNOWN" && /no subscription/i.test(err.message));
+    await assert.rejects(companiesRepository.getSubscription(NO_SUBSCRIPTION_ID), (err: unknown) => ApiError.isApiError(err) && err.code === "UNKNOWN" && /no subscription/i.test(err.message));
   });
 
   it("billing lists only this company's invoices and payments", async () => {

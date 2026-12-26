@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -616,9 +619,9 @@ function NotificationsSection({ canManage }: { canManage: boolean }) {
       </div>
       <p className="pb-3 text-[11.5px] leading-4 text-[#6B7890]">
         Slack delivery uses the workspace-level Slack connection.{" "}
-        <a href="/admin/integrations" className="text-[#2563EB] hover:underline">
+        <Link href="/admin/integrations" className="text-[#2563EB] hover:underline">
           Manage integrations
-        </a>
+        </Link>
         .
       </p>
     </Section>
@@ -735,9 +738,9 @@ function PermissionsSection({ canManage }: { canManage: boolean }) {
         </ul>
         <p className="mt-2 text-[11.5px] text-[#6B7890]">
           Members and roles are managed for the whole workspace in{" "}
-          <a href="/admin/team" className="text-[#2563EB] hover:underline">
+          <Link href="/admin/team" className="text-[#2563EB] hover:underline">
             Team
-          </a>
+          </Link>
           . This table only controls what each role can do in X.
         </p>
       </div>

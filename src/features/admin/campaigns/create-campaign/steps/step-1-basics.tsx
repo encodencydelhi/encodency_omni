@@ -84,7 +84,7 @@ export function StepBasics({
           <Field label="Short Description" required>
             <RichTextEditor
               value={draft.description}
-              onChange={(v) => set("description", v as any)}
+              onChange={(v) => set("description", v ?? "")}
               placeholder="Describe your campaign in detail..."
               minHeight="100px"
               spellCheck

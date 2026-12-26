@@ -102,11 +102,16 @@ export function UserDetailPage() {
       : "overview",
   );
 
-  useEffect(() => {
+  const [previousTabQuery, setPreviousTabQuery] = useState<readonly unknown[] | null>(null);
+  const nextTabQuery = [tabQuery];
+  if (previousTabQuery === null || nextTabQuery.some((value, index) => !Object.is(value, previousTabQuery[index]))) {
+    setPreviousTabQuery(nextTabQuery);
+
     if (tabQuery && ["overview", "company-access", "security", "activity"].includes(tabQuery)) {
       setActiveTab(tabQuery);
     }
-  }, [tabQuery]);
+
+  }
 
   const handleTabChange = (val: string) => {
     const nextTab = val as UserDetailTabId;
@@ -425,7 +430,7 @@ export function UserDetailPage() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 text-xs">
                 <DropdownMenuLabel className="text-xs text-slate-400">Account Governance</DropdownMenuLabel>
-                
+
                 <DropdownMenuItem onClick={() => setIsResetPasswordOpen(true)} className="gap-2">
                   <KeyRoundIcon className="size-3.5 text-amber-600" />
                   <span>Issue Password Reset</span>

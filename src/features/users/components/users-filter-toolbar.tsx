@@ -89,7 +89,7 @@ export function UsersFilterToolbar({
 
           <Select
             value={filters.status ?? "all"}
-            onValueChange={(val) => onFilterChange("status", val === "all" ? undefined : (val as any))}
+            onValueChange={(val) => onFilterChange("status", val === "all" ? undefined : (val as NonNullable<typeof filters.status>))}
           >
             <SelectTrigger className="h-8.5 text-xs w-[125px] bg-white">
               <SelectValue placeholder="All Statuses" />
@@ -105,7 +105,7 @@ export function UsersFilterToolbar({
 
           <Select
             value={filters.role ?? "all"}
-            onValueChange={(val) => onFilterChange("role", val === "all" ? undefined : (val as any))}
+            onValueChange={(val) => onFilterChange("role", val === "all" ? undefined : (val as NonNullable<typeof filters.role>))}
           >
             <SelectTrigger className="h-8.5 text-xs w-[135px] bg-white">
               <SelectValue placeholder="All Roles" />
@@ -122,7 +122,7 @@ export function UsersFilterToolbar({
 
           <Select
             value={filters.twoFactor ?? "all"}
-            onValueChange={(val) => onFilterChange("twoFactor", val === "all" ? undefined : (val as any))}
+            onValueChange={(val) => onFilterChange("twoFactor", val === "all" ? undefined : (val as NonNullable<typeof filters.twoFactor>))}
           >
             <SelectTrigger className="h-8.5 text-xs w-[120px] bg-white">
               <SelectValue placeholder="2FA Status" />

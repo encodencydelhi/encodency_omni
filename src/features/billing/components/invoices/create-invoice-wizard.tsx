@@ -4,6 +4,9 @@
  */
 
 "use client";
+import { useRef } from "react";
+
+import { errorMessage } from "@/lib/utils/error-message";
 
 import { useState } from "react";
 import {
@@ -48,13 +51,13 @@ interface DraftLineItem {
   discountMajor: string;
 }
 
-let handleSaveDraftInFlight = false;
 
 export function CreateInvoiceWizard({
   isOpen,
   onClose,
   onSuccess,
 }: CreateInvoiceWizardProps) {
+  const handleSaveDraftInFlight = useRef(false);
   const { accounts } = useBillingAccounts();
   const { createDraftInvoice } = useInvoices();
 
@@ -100,7 +103,7 @@ export function CreateInvoiceWizard({
     setLineItems(lineItems.filter((item) => item.id !== id));
   };
 
-  const handleUpdateItem = (id: string, field: keyof DraftLineItem, val: any) => {
+  const handleUpdateItem = (id: string, field: keyof DraftLineItem, val: DraftLineItem[keyof DraftLineItem]) => {
     setLineItems(
       lineItems.map((item) => (item.id === id ? { ...item, [field]: val } : item)),
     );
@@ -126,8 +129,8 @@ export function CreateInvoiceWizard({
   );
 
   const handleSaveDraft = async () => {
-    if (handleSaveDraftInFlight) return;
-    handleSaveDraftInFlight = true;
+    if (handleSaveDraftInFlight.current) return;
+    handleSaveDraftInFlight.current = true;
     try {
       if (!selectedAccount) {
         toast.error("Please Select A Valid Billing Account");
@@ -160,11 +163,11 @@ export function CreateInvoiceWizard({
       toast.success(`Draft invoice ${created.number} created successfully`);
       onClose();
       if (onSuccess) onSuccess(created.id);
-    } catch (err: any) {
-      toast.error(err.message || "Failed To Create Draft Invoice");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed To Create Draft Invoice"));
     }
     finally {
-      handleSaveDraftInFlight = false;
+      handleSaveDraftInFlight.current = false;
     }
   };
 
@@ -211,7 +214,7 @@ export function CreateInvoiceWizard({
                 <span>1. Select Company & Billing Account</span>
               </div>
               <p className="text-muted-foreground">
-                Choose the target tenant organization. The currency and default payment terms will be loaded from the company's billing account.
+                Choose the target tenant organization. The currency and default payment terms will be loaded from the company&apos;s billing account.
               </p>
 
               <div className="space-y-1.5 pt-2">
@@ -254,7 +257,7 @@ export function CreateInvoiceWizard({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium text-foreground">Invoice Type</Label>
-                  <Select value={invoiceType} onValueChange={(val: any) => setInvoiceType(val)}>
+                  <Select value={invoiceType} onValueChange={(val) => setInvoiceType(val as typeof invoiceType)}>
                     <SelectTrigger className="h-9 text-xs rounded-sm bg-background border-border">
                       <SelectValue />
                     </SelectTrigger>

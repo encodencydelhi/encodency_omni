@@ -1,3 +1,4 @@
+import type { ClientSummary, ClientOverviewData, ClientTeamData, ClientChannelsData, ClientWebsiteData, ClientActivityData, ClientSettingsData, ClientPortfolio, ClientFacets } from "@/features/clients/data/types";
 import { apiClient } from "@/lib/api/client";
 import type { SafeAsset } from "@/features/admin/projects/live/clients-api";
 
@@ -138,18 +139,18 @@ export const superAdminCompaniesApi = {
     });
   },
 
-  getClientWorkspace(clientId: string): Promise<any> {
+  getClientWorkspace(clientId: string): Promise<{ summary: ClientSummary; overview: ClientOverviewData; team: ClientTeamData; channels: ClientChannelsData; websiteSeo: ClientWebsiteData; activity: ClientActivityData; settings: ClientSettingsData }> {
     return apiClient.request({
       method: "GET",
       path: `/super-admin/clients/${encodeURIComponent(clientId)}/workspace`,
     });
   },
 
-  getClientPortfolio(): Promise<any> {
+  getClientPortfolio(): Promise<ClientPortfolio> {
     return apiClient.request({ method: "GET", path: "/super-admin/clients/portfolio/summary" });
   },
 
-  getClientFacets(): Promise<any> {
+  getClientFacets(): Promise<ClientFacets> {
     return apiClient.request({ method: "GET", path: "/super-admin/clients/portfolio/facets" });
   },
 };

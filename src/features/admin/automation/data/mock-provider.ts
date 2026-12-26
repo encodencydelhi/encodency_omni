@@ -1,14 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- mock graph payloads mirror arbitrary workflow JSON */
-import { AutomationRepository } from "./repository";
-import { 
-  AutomationRun, 
-  AutomationTemplate, 
-  AutomationWorkflow, 
+import type { AutomationRepository } from "./repository";
+import type {
+  AutomationRun,
+  AutomationTemplate,
+  AutomationWorkflow,
   AutomationAnalytics,
   AutomationConsoleLog,
-  AutomationHealthMetrics 
+  AutomationHealthMetrics
 } from "./types";
-import { AutomationSettingsState, DEFAULT_AUTOMATION_SETTINGS } from "./settings-types";
+import type { AutomationSettingsState} from "./settings-types";
+import { DEFAULT_AUTOMATION_SETTINGS } from "./settings-types";
 
 export const AUTOMATION_MOCK_MODE = true;
 const delay = (ms: number) => new Promise(res => setTimeout(res, ms));
@@ -530,11 +531,11 @@ class MockAutomationRepository implements AutomationRepository {
   async updateWorkflow(workflowId: string, updates: Partial<AutomationWorkflow>): Promise<AutomationWorkflow> {
     const idx = this.workflows.findIndex(wf => wf.id === workflowId);
     if (idx === -1) throw new Error("Workflow not found");
-    
-    this.workflows[idx] = { 
-      ...this.workflows[idx], 
-      ...updates, 
-      updatedAt: new Date().toISOString() 
+
+    this.workflows[idx] = {
+      ...this.workflows[idx],
+      ...updates,
+      updatedAt: new Date().toISOString()
     } as AutomationWorkflow;
     return this.workflows[idx];
   }

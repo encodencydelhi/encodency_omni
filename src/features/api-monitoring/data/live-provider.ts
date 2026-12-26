@@ -1,3 +1,4 @@
+import { errorMessage } from "@/lib/utils/error-message";
 import { useEffect, useState } from "react";
 import { apiClient } from "@/lib/api/client";
 import { env } from "@/config/env";
@@ -67,6 +68,10 @@ export function useLiveApiMonitoringSnapshot(
 
   useEffect(() => {
     let active = true;
+    async function load() {
+      await Promise.resolve();
+      if (!active) return;
+
     setLoading(true);
     setError(null);
 
@@ -82,15 +87,16 @@ export function useLiveApiMonitoringSnapshot(
         setSnapshot(data);
         setError(null);
       })
-      .catch((err: any) => {
+      .catch((err: unknown) => {
         if (!active) return;
         // Do not silently fallback to fake data! Report the real error.
-        setError(err?.message || "Failed to connect to backend telemetry service");
+        setError(errorMessage(err, "Failed to connect to backend telemetry service"));
       })
       .finally(() => {
         if (active) setLoading(false);
       });
-
+    }
+    void load();
     return () => {
       active = false;
     };
@@ -121,10 +127,10 @@ export async function updateLiveMonitoringConfig(
       body: config,
     });
     return { success: true, data };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       success: false,
-      error: err?.message || "Failed to persist configuration to backend policy",
+      error: errorMessage(err, "Failed to persist configuration to backend policy"),
     };
   }
 }
@@ -141,10 +147,10 @@ export async function updateLiveEndpointStatus(
       body: { enabled },
     });
     return { success: true };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       success: false,
-      error: err?.message || "Failed to update endpoint status on backend",
+      error: errorMessage(err, "Failed to update endpoint status on backend"),
     };
   }
 }
@@ -194,6 +200,10 @@ export function useLiveApiRequests(params: {
 
   useEffect(() => {
     let active = true;
+    async function load() {
+      await Promise.resolve();
+      if (!active) return;
+
     setLoading(true);
     setError(null);
 
@@ -203,14 +213,15 @@ export function useLiveApiRequests(params: {
         setData(res);
         setError(null);
       })
-      .catch((err: any) => {
+      .catch((err: unknown) => {
         if (!active) return;
-        setError(err?.message || "Failed to retrieve real request records");
+        setError(errorMessage(err, "Failed to retrieve real request records"));
       })
       .finally(() => {
         if (active) setLoading(false);
       });
-
+    }
+    void load();
     return () => {
       active = false;
     };

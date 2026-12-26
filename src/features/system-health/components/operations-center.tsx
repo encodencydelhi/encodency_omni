@@ -739,11 +739,10 @@ function IncidentDetailPage({ snapshot, incidents, setIncidents, setImpacts, inc
   const [note, setNote] = useState("");
   const [resolution, setResolution] = useState("");
   const [impactOpen, setImpactOpen] = useState(false);
+  useBeforeUnload(Boolean(incident) && (note.trim().length > 0 || resolution.trim().length > 0));
   if (!incident) return <NotFound title="Incident Not Found" body="This incident does not exist, or it was removed." href={`${BASE}/incidents`} />;
   const currentIncident = incident;
   const service = snapshot.services.find((item) => item.id === currentIncident.primaryServiceId);
-  const dirty = note.trim().length > 0 || resolution.trim().length > 0;
-  useBeforeUnload(dirty);
   const update = (next: IncidentRecord) => setIncidents(incidents.map((item) => item.id === currentIncident.id ? next : item));
   async function addNote() {
     if (!note.trim()) return;
@@ -758,7 +757,7 @@ function IncidentDetailPage({ snapshot, incidents, setIncidents, setImpacts, inc
   }
   async function addImpact(impact: AddImpactInput) {
     const saved = await systemHealthRepository.addIncidentImpact(currentIncident.id, impact);
-    const next = { ...currentIncident, impactIds: [...currentIncident.impactIds, saved.id], timeline: [{ id: `${currentIncident.id}-${Date.now()}`, at: new Date().toISOString(), actor: currentIncident.ownerName ?? "Super Admin", type: "impact_update" as const, note: `${label(saved.confidence)} recorded for ${saved.area}.` }, ...currentIncident.timeline] };
+    const next = { ...currentIncident, impactIds: [...currentIncident.impactIds, saved.id], timeline: [{ id: `${currentIncident.id}-${saved.id}`, at: new Date().toISOString(), actor: currentIncident.ownerName ?? "Super Admin", type: "impact_update" as const, note: `${label(saved.confidence)} recorded for ${saved.area}.` }, ...currentIncident.timeline] };
     setImpacts([saved, ...snapshot.impacts]);
     update(next);
   }
@@ -918,6 +917,10 @@ export function SystemHealthOperationsCenter({ page, serviceId, incidentId }: { 
   const [loadError, setLoadError] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
+    async function load() {
+      await Promise.resolve();
+      if (cancelled) return;
+
     setLoading(true);
     setLoadError(null);
     systemHealthRepository.loadSnapshot(environment)
@@ -934,6 +937,8 @@ export function SystemHealthOperationsCenter({ page, serviceId, incidentId }: { 
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+    }
+    void load();
     return () => {
       cancelled = true;
     };

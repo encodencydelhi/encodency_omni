@@ -4,6 +4,9 @@
  */
 
 "use client";
+import { useRef } from "react";
+
+import { errorMessage } from "@/lib/utils/error-message";
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -24,9 +27,9 @@ import {
   ShieldAlertIcon,
 } from "lucide-react";
 
-let handleSaveInFlight = false;
 
 export function BillingSettingsPage() {
+  const handleSaveInFlight = useRef(false);
   const { policies, updatePolicies } = useBillingPolicies();
 
   const [formState, setFormState] = useState<BillingPolicies>({ ...policies });
@@ -38,15 +41,20 @@ export function BillingSettingsPage() {
   );
 
   // The policies arrive after the page opens (and change after a save): the form shows what the server has.
-  useEffect(() => {
+  const [previousPolicies, setPreviousPolicies] = useState<readonly unknown[] | null>(null);
+  const nextPolicies = [policies];
+  if (previousPolicies === null || nextPolicies.some((value, index) => !Object.is(value, previousPolicies[index]))) {
+    setPreviousPolicies(nextPolicies);
+
     setFormState({ ...policies });
     setInstantRefundMajor(minorToInputValue(policies.refundMaxInstantThresholdMinor));
     setHighImpactMajor(minorToInputValue(policies.highImpactThresholdMinor));
-  }, [policies]);
+
+  }
 
   const handleSave = async () => {
-    if (handleSaveInFlight) return;
-    handleSaveInFlight = true;
+    if (handleSaveInFlight.current) return;
+    handleSaveInFlight.current = true;
     try {
       const updated: BillingPolicies = {
         ...formState,
@@ -56,11 +64,11 @@ export function BillingSettingsPage() {
 
       await updatePolicies(updated);
       toast.success("Billing and financial governance policies updated successfully");
-    } catch (err: any) {
-      toast.error(err.message || "Failed To Update Policies");
+    } catch (err: unknown) {
+      toast.error(errorMessage(err, "Failed To Update Policies"));
     }
     finally {
-      handleSaveInFlight = false;
+      handleSaveInFlight.current = false;
     }
   };
 
@@ -147,7 +155,7 @@ export function BillingSettingsPage() {
               <Label className="text-xs font-medium text-foreground">Printable Invoice Template</Label>
               <Select
                 value={formState.invoiceTemplate}
-                onValueChange={(val: any) => setFormState({ ...formState, invoiceTemplate: val })}
+                onValueChange={(val) => setFormState({ ...formState, invoiceTemplate: val as typeof formState.invoiceTemplate })}
               >
                 <SelectTrigger className="h-8 text-xs rounded-sm bg-background border-border">
                   <SelectValue />

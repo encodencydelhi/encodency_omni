@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Bell, Mail, MessageSquare, Send, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { NotificationSettings } from "../../data/settings-types";
+import type { NotificationSettings } from "../../data/settings-types";
 import { automationApi } from "../../data/automation-api";
 
 interface NotificationsSectionProps {

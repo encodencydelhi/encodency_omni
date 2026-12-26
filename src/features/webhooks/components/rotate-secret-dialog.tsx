@@ -143,7 +143,7 @@ export function RotateSecretDialog({
                 </Notice>
               ) : (
                 <Notice tone="info" title="A gap-free switch">
-                  The receiver can keep using the old secret for {keepHours === 1 ? "1 hour" : `${keepHours} hours`} while it moves to the new one. If the old secret may have leaked, choose "Stop it right now" instead.
+                  The receiver can keep using the old secret for {keepHours === 1 ? "1 hour" : `${keepHours} hours`} while it moves to the new one. If the old secret may have leaked, choose &quot;Stop it right now&quot; instead.
                 </Notice>
               )}
               <div className="space-y-1.5">

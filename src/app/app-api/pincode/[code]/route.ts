@@ -46,7 +46,7 @@ export async function GET(
           city,
           state,
           country,
-          postOffices: postOfficeList.map((p: any) => p.Name).filter(Boolean).slice(0, 6),
+          postOffices: postOfficeList.map((p: { Name?: string }) => p.Name).filter(Boolean).slice(0, 6),
         });
       }
     }

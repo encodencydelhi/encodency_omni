@@ -59,7 +59,7 @@ export function EditUserIdentityDrawer({
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
-    if (!USER_AVATAR_LIMITS.mimeTypes.includes(file.type as any)) {
+    if (!USER_AVATAR_LIMITS.mimeTypes.some(type => type === file.type)) {
       toast.error("Please choose a PNG, JPEG, or WebP image.");
       e.target.value = "";
       return;
@@ -106,7 +106,11 @@ export function EditUserIdentityDrawer({
     }
   };
 
-  useEffect(() => {
+  const [previousUser, setPreviousUser] = useState<readonly unknown[] | null>(null);
+  const nextUser = [user];
+  if (previousUser === null || nextUser.some((value, index) => !Object.is(value, previousUser[index]))) {
+    setPreviousUser(nextUser);
+
     if (user) {
       setName(user.identity.name);
       setPhone(sanitizePhone(user.identity.phone));
@@ -114,7 +118,8 @@ export function EditUserIdentityDrawer({
       setTheme(user.identity.themePreference ?? "system");
       setNotifications(user.identity.notificationsEnabled ?? true);
     }
-  }, [user]);
+
+  }
 
   const dirty = useMemo(() => {
     if (!user) return false;
@@ -330,7 +335,7 @@ export function EditUserIdentityDrawer({
               <Label htmlFor="theme-select" className="text-xs">
                 Interface Color Scheme
               </Label>
-              <Select value={theme} onValueChange={(val: any) => setTheme(val)}>
+              <Select value={theme} onValueChange={(val) => setTheme(val as typeof theme)}>
                 <SelectTrigger id="theme-select" className="h-8.5 text-xs">
                   <SelectValue placeholder="Theme" />
                 </SelectTrigger>
