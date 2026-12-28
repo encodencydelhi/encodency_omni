@@ -29,6 +29,7 @@ export function toAuthenticatedUser(profile: CurrentUserResponse): Authenticated
   const isSuperAdmin = profile.platformRole === "SUPER_ADMIN";
   return {
     id: profile.id,
+    isMetaReviewer: profile.isMetaReviewer === true,
     email: profile.email,
     name: profile.name?.trim() || profile.email,
     avatarUrl: profile.avatarUrl ?? profile.avatar?.url ?? null,

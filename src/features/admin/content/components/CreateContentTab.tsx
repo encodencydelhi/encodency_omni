@@ -49,7 +49,7 @@ import { useFeature } from "@/lib/feature-flags/use-feature";
 import { ScheduledPostsPanel } from "./ScheduledPostsPanel";
 import { UTMBuilder } from "./UTMBuilder";
 import { PlatformValidationPanel } from "./PlatformValidation";
-import { InstagramCollaborators, LinkedInMentions, SizeAdvisorCard, type LinkedInMentionPick } from "./post-extras";
+import { FacebookPageMentions, InstagramCollaborators, LinkedInMentions, SizeAdvisorCard, type FacebookMentionPick, type LinkedInMentionPick } from "./post-extras";
 
 /** Backend draft-variant channel → the composer's platform key. */
 const CHANNEL_TO_PLATFORM: Record<string, Platform> = {
@@ -141,6 +141,10 @@ export function CreateContentTab({ seed, initialPlatforms = ["instagram", "faceb
   const [liMentions, setLiMentions] = useState<LinkedInMentionPick[]>(() => {
     const raw = seed?.draft?.variants.find((v) => v.channel === "LINKEDIN_ORGANIZATION")?.options?.mentions;
     return Array.isArray(raw) ? (raw as LinkedInMentionPick[]).filter((m) => m && typeof m.urn === "string" && typeof m.name === "string") : [];
+  });
+  const [fbMentions, setFbMentions] = useState<FacebookMentionPick[]>(() => {
+    const raw = seed?.draft?.variants.find((v) => v.channel === "FACEBOOK_PAGE")?.options?.pageMentions;
+    return Array.isArray(raw) ? (raw as FacebookMentionPick[]).filter((m) => m && typeof m.id === "string" && typeof m.name === "string") : [];
   });
   const [masterRatio, setMasterRatio] = useState<MediaRatio>("4:5");
   const [platformRatios, setPlatformRatios] = useState<Partial<Record<Platform, string>>>({});
@@ -315,6 +319,7 @@ export function CreateContentTab({ seed, initialPlatforms = ["instagram", "faceb
       if (altText && imageIds.length) options.altTexts = Object.fromEntries(imageIds.map((id) => [id, altText]));
       if (platform === "instagram" && igCollaborators.length) options.collaborators = igCollaborators;
       if (platform === "linkedin" && liMentions.length) options.mentions = liMentions;
+      if (platform === "facebook" && fbMentions.length) options.pageMentions = fbMentions;
       variants[key] = { content, options: Object.keys(options).length ? options : null };
     }
     if (!Object.keys(variants).length) {toast.error("Select at least one channel before saving a draft.");return null;}
@@ -401,7 +406,7 @@ export function CreateContentTab({ seed, initialPlatforms = ["instagram", "faceb
     }
     if (result) for (const key of ["content-drafts", "content-approvals", "content-approval-counts", "content-approval-detail"]) void queryClient.invalidateQueries({queryKey:[key,companyId,clientId]});
     return result;
-  }, [canWrite, queryClient, companyId, clientId, masterContent, channels, platformOverrides, platformUtms, globalUtm, savedDraftId, currentRevision, savedAssetIds, igCollaborators, liMentions]);
+  }, [canWrite, queryClient, companyId, clientId, masterContent, channels, platformOverrides, platformUtms, globalUtm, savedDraftId, currentRevision, savedAssetIds, igCollaborators, liMentions, fbMentions]);
 
   /** Saves the draft, then asks an owner or admin to review it (the draft review flow; an approver is decided by role, not chosen here). */
   const handleSendForReview = useCallback(async () => {
@@ -777,6 +782,7 @@ export function CreateContentTab({ seed, initialPlatforms = ["instagram", "faceb
         {/* Size advice for the chosen platforms, Instagram collab and LinkedIn page mentions */}
         <SizeAdvisorCard channels={channels} contentTypes={contentTypes} media={masterContent.media ?? []} />
         {channels.includes("instagram") && <InstagramCollaborators value={igCollaborators} onChange={setIgCollaborators} />}
+        {channels.includes("facebook") && <FacebookPageMentions companyId={companyId} clientId={clientId} value={fbMentions} onChange={setFbMentions} />}
         {channels.includes("linkedin") && <LinkedInMentions companyId={companyId} clientId={clientId} value={liMentions} onChange={setLiMentions} />}
 
         {/* Ratio Selector */}

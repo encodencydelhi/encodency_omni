@@ -38,7 +38,8 @@ function isFullscreenRoute(pathname: string | null) {
 function Shell({ children }: { children: ReactNode }) {
   const { isSidebarCollapsed } = useAdminContext();
   const pathname = usePathname();
-  const { status } = useAuth();
+  const { status, user } = useAuth();
+  const reviewerBanner = user?.isMetaReviewer ? <div role="status" className="border-b border-amber-300 bg-amber-100 px-4 py-1 text-center text-xs font-medium text-amber-950">{"Reviewer account \u2013 limited access for Meta App Review"}</div> : null;
   // Redraws the page when the user's date / number preferences change.
   const preferencesVersion = useDisplayPreferencesVersion(status === "authenticated");
 
@@ -55,6 +56,7 @@ function Shell({ children }: { children: ReactNode }) {
       <AdminSidebar />
       <div className={cn("flex min-h-dvh flex-col transition-[padding] duration-200 min-w-0 max-w-full overflow-x-hidden pt-[92px]", isSidebarCollapsed ? "lg:pl-[64px]" : "lg:pl-[220px]")}>
         <AdminTopbar />
+        {reviewerBanner}
         <AdminBreadcrumb />
         <PublicAnnouncementBanner audience="all_companies" className="px-4 pt-3 sm:px-5 xl:px-6" />
         <main key={preferencesVersion} className="w-full flex-1 min-w-0 max-w-full px-4 py-5 sm:px-5 xl:px-6 pb-36">{children}</main>

@@ -69,3 +69,8 @@ describe("toChallenge", () => {
     assert.equal(maskEmail("ab@example.com"), "ab@example.com");
   });
 });
+
+it("uses only the server reviewer flag for the limited-account banner", () => {
+  assert.equal(toAuthenticatedUser({ ...companyUser, isMetaReviewer: true }).isMetaReviewer, true);
+  assert.equal(toAuthenticatedUser(companyUser).isMetaReviewer, false);
+});

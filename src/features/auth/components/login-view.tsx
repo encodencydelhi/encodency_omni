@@ -74,7 +74,10 @@ export function LoginView() {
       />
     );
   } else {
-    step = <CredentialsStep onChallenge={(result) => setChallenge(result.challenge)} />;
+    step = <CredentialsStep onChallenge={(result) => {
+      if (result.status === "challenge") setChallenge(result.challenge);
+      else { acceptSession(result.user); markFreshLogin(); router.replace(landingFor(result.user)); }
+    }} />;
   }
 
   return (
@@ -85,7 +88,7 @@ export function LoginView() {
 
         <p className="mt-6 flex items-center justify-center gap-2 text-[0.8125rem] text-muted-foreground">
           <ShieldCheckIcon size={16} aria-hidden />
-          Secure access for EnCodency administrators.
+          Secure access for Media360 administrators.
         </p>
       </AuthCard>
 

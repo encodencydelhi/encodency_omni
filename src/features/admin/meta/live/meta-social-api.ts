@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api/client";
+import { companyScopeHeaders } from "@/lib/api/company-scope";
 import { metaClientHeaders, metaScopeHeaders } from "./meta-scope";
 
 /**
@@ -191,7 +192,14 @@ export const metaCommentsApi = {
   },
 };
 
+/** A public Facebook Page found for a mention (Meta "Page Mentions"). */
+export interface FacebookPageMatch { id: string; name: string; category: string | null; link: string | null; verified: boolean }
+
 export const metaSocialApi = {
+  /** Look up a Facebook Page by link, @username or id, to mention it in a post. */
+  findPage(companyId: string, clientId: string, q: string, signal?: AbortSignal): Promise<FacebookPageMatch> {
+    return apiClient.request<FacebookPageMatch>({ method: "GET", path: `${BASE}/pages/lookup`, query: { q }, headers: companyScopeHeaders(companyId, { "x-client-id": clientId }), signal });
+  },
   profile(companyId: string, signal?: AbortSignal, refresh = false): Promise<MetaProfile> {
     return apiClient.request<MetaProfile>({ method: "GET", path: `${BASE}/me`, query: refresh ? { refresh: "true" } : undefined, headers: metaScopeHeaders(companyId), signal });
   },

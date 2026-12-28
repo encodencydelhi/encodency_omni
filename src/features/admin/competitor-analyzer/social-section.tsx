@@ -4,7 +4,7 @@ import { ArrowUpRight, Share2, Users } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { formatDate, formatNumber } from "@/lib/utils/format";
 import { formatRelative } from "@/features/admin/website/data/selectors";
-import type { InstagramStats, SiteEvidence, SocialPlatform, StudySite, YouTubeStats } from "./api";
+import type { FacebookStats, InstagramStats, SiteEvidence, SocialPlatform, StudySite, YouTubeStats } from "./api";
 import { Panel } from "./report-sections";
 import { SiteLabel } from "./ui";
 
@@ -38,7 +38,7 @@ function ProfileLink({ url, handle }: { url: string; handle: string | null }) {
 /** A number row: the value when the platform gave one, otherwise the reason it is missing. */
 type Row = { label: string; hint: string; read: (e: SiteEvidence) => { value: string | null; reason?: string } | null };
 
-function statReason(stats: YouTubeStats | InstagramStats | null | undefined, linked: boolean): string {
+function statReason(stats: YouTubeStats | InstagramStats | FacebookStats | null | undefined, linked: boolean): string {
   if (!linked) return "No profile linked";
   if (!stats) return "Not checked";
   return stats.status === "ok" ? "" : stats.message;
@@ -46,7 +46,7 @@ function statReason(stats: YouTubeStats | InstagramStats | null | undefined, lin
 
 const when = (iso: string | null) => (iso ? `${formatDate(iso)} (${formatRelative(iso)})` : null);
 
-const ROWS: { platform: "youtube" | "instagram"; rows: Row[] }[] = [
+const ROWS: { platform: "youtube" | "instagram" | "facebook"; rows: Row[] }[] = [
   {
     platform: "youtube",
     rows: [
@@ -54,6 +54,14 @@ const ROWS: { platform: "youtube" | "instagram"; rows: Row[] }[] = [
       { label: "Videos", hint: "Public videos on the channel.", read: (e) => yt(e, (s) => formatNumber(s.videos)) },
       { label: "Total views", hint: "All-time views of all videos.", read: (e) => yt(e, (s) => formatNumber(s.views)) },
       { label: "Latest upload", hint: "How recently they posted a video.", read: (e) => yt(e, (s) => when(s.lastUploadAt), "Not shown") },
+    ],
+  },
+  {
+    platform: "facebook",
+    rows: [
+      { label: "Followers", hint: "People following the Page.", read: (e) => fb(e, (s) => (s.followers === null ? null : formatNumber(s.followers)), "Not shared by Facebook") },
+      { label: "Page likes", hint: "People who liked the Page.", read: (e) => fb(e, (s) => (s.likes === null ? null : formatNumber(s.likes)), "Not shared by Facebook") },
+      { label: "Category", hint: "What the Page says it is.", read: (e) => fb(e, (s) => (s.category ? `${s.category}${s.verified ? " · Verified" : ""}` : null), "Not set") },
     ],
   },
   // Instagram numbers hidden for now (owner, 2026-10-23): no Instagram professional account is connected through Meta yet.
@@ -76,6 +84,16 @@ function yt(e: SiteEvidence, pick: (s: Extract<YouTubeStats, { status: "ok" }>) 
   return value === null ? { value: null, reason: empty } : { value };
 }
 
+function fb(e: SiteEvidence, pick: (s: Extract<FacebookStats, { status: "ok" }>) => string | null, empty = "Not available") {
+  const s = e.socials?.facebook;
+  const linked = Boolean(e.socials?.profiles.some((p) => p.platform === "facebook"));
+  // Runs made before Facebook numbers existed have no `facebook` key at all.
+  if (linked && s === undefined) return { value: null, reason: "Re-check to read Facebook numbers" };
+  if (s?.status !== "ok") return { value: null, reason: statReason(s, linked) };
+  const value = pick(s);
+  return value === null ? { value: null, reason: empty } : { value };
+}
+
 // function ig(e: SiteEvidence, pick: (s: Extract<InstagramStats, { status: "ok" }>) => string | null, empty = "Not available") {
 //   const s = e.socials?.instagram;
 //   const linked = Boolean(e.socials?.profiles.some((p) => p.platform === "instagram"));
@@ -93,7 +111,7 @@ export function SocialPanel({ evidence, sites, colorOf }: { evidence: SiteEviden
   const explain = (
     <>
       <p>Each column is one website. We list the social profiles that the website itself links to (in its menu, footer or pages). <b>No link found</b> means the website does not link to one, not that the business has no account there.</p>
-      <p>Numbers come only from official sources: YouTube numbers from YouTube. Other platforms do not share numbers here, so only the link is shown. Nothing is estimated.</p>
+      <p>Numbers come only from official sources: YouTube numbers from YouTube, Facebook Page numbers from Meta. Other platforms do not share numbers here, so only the link is shown. Nothing is estimated.</p>
     </>
   );
 
@@ -166,12 +184,13 @@ export function SocialPanel({ evidence, sites, colorOf }: { evidence: SiteEviden
 
       {anyNumbers ? (
         <Panel
-          title="YouTube Numbers"
+          title="Social Numbers"
           icon={Users}
           subtitle="Public numbers from the platforms themselves"
           explain={
             <>
-              <p>Read from YouTube when this check ran. A channel can hide its subscriber count.</p>
+              <p>Read from YouTube and Facebook when this check ran. A channel can hide its subscriber count.</p>
+              <p>Facebook numbers for a Page your Meta login does not manage need Meta&apos;s Page Public Metadata Access approval; until then the cell says so.</p>
               <p>When a number is missing, the cell says why, so you know whether it is hidden, not set up or not found.</p>
             </>
           }

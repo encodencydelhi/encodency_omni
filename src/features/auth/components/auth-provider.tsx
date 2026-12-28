@@ -30,7 +30,7 @@ import type { Permission } from "@/types/domain/team";
 interface AuthContextValue {
   status: AuthStatus;
   user: AuthenticatedUser | null;
-  /** Step one. Returns a challenge; it never signs anyone in by itself. */
+  /** Returns the normal MFA challenge or the explicitly restricted reviewer session. */
   login: (credentials: LoginCredentials) => Promise<LoginResult>;
   setupTotp: (challengeToken: string) => Promise<TotpSetupResponse>;
   /** First-time enrollment. Does NOT enter the app: the recovery codes must be acknowledged first. */

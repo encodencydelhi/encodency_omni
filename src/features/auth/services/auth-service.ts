@@ -24,7 +24,7 @@ import { toAuthenticatedUser, toChallenge } from "./auth-mapping";
  * The only module that knows how a session is created, restored or destroyed.
  *
  * The session itself is the backend's HttpOnly `omni_session` cookie — this
- * code never sees or stores it. Signing in is always two steps (mandatory
+ * code never sees or stores it. Signing in normally uses two steps (mandatory
  * MFA): credentials produce a challenge, and only a verified second factor
  * makes the server set the cookie. Who the user is — and what they may open —
  * is then read from GET /users/me, never inferred locally.
@@ -42,12 +42,13 @@ async function fetchCurrentUser(): Promise<AuthenticatedUser> {
 
 export const authService = {
   async login({ email, password }: LoginCredentials): Promise<LoginResult> {
-    const response = await apiClient.request<LoginChallengeResponse>({
+    const response = await apiClient.request<LoginChallengeResponse | { status: "authenticated" }>({
       method: "POST",
       path: "/auth/login",
       body: { email, password },
       skipSessionExpiry: true,
     });
+    if (response.status === "authenticated") return { status: "authenticated", user: await fetchCurrentUser() };
     return { status: "challenge", challenge: toChallenge(response, email) };
   },
 

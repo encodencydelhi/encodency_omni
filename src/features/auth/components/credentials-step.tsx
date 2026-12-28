@@ -16,7 +16,7 @@ import { AuthErrorMessage } from "./auth-message";
 import { AuthSubmitButton } from "./auth-submit-button";
 
 interface CredentialsStepProps {
-  /** Called when credentials are accepted. MFA is mandatory, so a second factor always follows. */
+  /** Credentials may return a normal MFA challenge or a restricted reviewer session. */
   onChallenge: (result: LoginResult) => void;
 }
 

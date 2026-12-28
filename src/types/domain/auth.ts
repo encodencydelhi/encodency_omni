@@ -34,6 +34,7 @@ export interface SafeAssetSummary {
 
 /** GET /api/v1/users/me */
 export interface CurrentUserResponse {
+  isMetaReviewer?: boolean;
   id: string;
   email: string;
   name?: string | null;
@@ -134,6 +135,7 @@ export interface StaffProfile {
   lastLoginAt: string | null;
 }
 export interface AuthenticatedUser {
+  isMetaReviewer?: boolean;
   id: string;
   email: string;
   name: string;
@@ -179,7 +181,7 @@ export interface TotpChallenge {
   expiresAt: string;
 }
 
-export type LoginResult = { status: "challenge"; challenge: TotpChallenge };
+export type LoginResult = { status: "challenge"; challenge: TotpChallenge } | { status: "authenticated"; user: AuthenticatedUser };
 
 export interface ChallengeVerification {
   challengeToken: string;

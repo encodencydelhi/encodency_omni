@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { AtSign, Loader2, Ruler, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { integrationsApi } from "@/features/admin/integrations/live/integrations-api";
+import { metaSocialApi } from "@/features/admin/meta/live/meta-social-api";
 import { ApiError } from "@/types/api";
 import { adviseSizes } from "../lib/size-advisor";
 import type { ContentType, MediaAsset, Platform } from "../types/content.types";
@@ -97,6 +98,53 @@ export function InstagramCollaborators({ value, onChange }: { value: string[]; o
           </div>
         )}
         <p className="text-[11px] text-[#7A87A0]">Works for photos and Reels. Each account must be public and accept the invite in Instagram; then the post appears on their profile too. Facebook and LinkedIn have no collaborator option in their APIs.</p>
+      </div>
+    </section>
+  );
+}
+
+export type FacebookMentionPick = { id: string; name: string };
+
+/** Facebook: mention other Pages (Meta Page Mentions). Type "@Page name" in the caption to place it; otherwise it is added at the end. */
+export function FacebookPageMentions({ companyId, clientId, value, onChange }: { companyId: string | null; clientId: string | null; value: FacebookMentionPick[]; onChange: (next: FacebookMentionPick[]) => void }) {
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const find = async () => {
+    if (!companyId || !clientId || !draft.trim()) return;
+    if (value.length >= 5) return toast.error("Mention at most 5 Pages.");
+    setBusy(true);
+    try {
+      const page = await metaSocialApi.findPage(companyId, clientId, draft.trim());
+      if (value.some((m) => m.id === page.id)) toast.info(`${page.name} is already mentioned.`);
+      else onChange([...value, { id: page.id, name: page.name }]);
+      setDraft("");
+    } catch (error) {
+      toast.error("Page not found", { description: ApiError.isApiError(error) ? error.message : "Paste the Page link, e.g. facebook.com/page-name." });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className={box}>
+      <div className={head}>
+        <AtSign className="size-3.5 text-[#1877F2]" />
+        <h3 className="text-[13px] font-semibold text-[#172044]">Facebook: mention Pages</h3>
+      </div>
+      <div className="space-y-2 p-3.5">
+        <div className="flex gap-2">
+          <input className={input} value={draft} placeholder="facebook.com/page-name or @username" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), void find())} />
+          <button type="button" onClick={() => void find()} disabled={busy || !draft.trim()} className="inline-flex h-8 items-center gap-1 rounded-sm border border-[#D7DEE8] px-3 text-[12px] font-semibold text-[#24365A] hover:bg-slate-50 disabled:opacity-50">
+            {busy && <Loader2 className="size-3 animate-spin" />}Find Page
+          </button>
+        </div>
+        {value.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {value.map((m) => (
+              <span key={m.id} className={chip}>@{m.name}<button type="button" aria-label={`Remove ${m.name}`} onClick={() => onChange(value.filter((v) => v.id !== m.id))}><X className="size-3" /></button></span>
+            ))}
+          </div>
+        )}
+        <p className="text-[11px] text-[#7A87A0]">Write &quot;@Page name&quot; in the caption where you want the mention; mentions not found in the text are added at the end. On Facebook the name becomes a link to the Page. Only public Pages can be mentioned, not personal profiles. Instagram and LinkedIn keep the plain text.</p>
       </div>
     </section>
   );

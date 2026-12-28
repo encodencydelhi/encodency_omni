@@ -15,6 +15,7 @@ import {
   ImageOff,
   Loader2,
   Megaphone,
+  Package,
   PlugZap,
   RefreshCw,
   Settings,
@@ -33,13 +34,14 @@ export const META_ROOT = "/admin/meta";
 /* Product tabs + shell                                                 */
 /* ------------------------------------------------------------------ */
 
-export type MetaTab = "overview" | "ads" | "facebook" | "instagram" | "settings";
+export type MetaTab = "overview" | "ads" | "facebook" | "instagram" | "catalog" | "settings";
 
 const TABS: { id: MetaTab; label: string; href: string; icon: ComponentType<{ className?: string }> }[] = [
   { id: "overview", label: "Overview", href: META_ROOT, icon: LayoutDashboard },
   { id: "ads", label: "Meta Ads", href: `${META_ROOT}/ads`, icon: Megaphone },
   { id: "facebook", label: "Facebook", href: `${META_ROOT}/facebook`, icon: FaFacebookF },
   { id: "instagram", label: "Instagram", href: `${META_ROOT}/instagram`, icon: FaInstagram },
+  { id: "catalog", label: "Catalog", href: `${META_ROOT}/catalog`, icon: Package },
   { id: "settings", label: "Settings", href: `${META_ROOT}/settings`, icon: Settings },
 ];
 
@@ -47,18 +49,19 @@ export function tabOfPath(pathname: string): MetaTab {
   if (pathname.startsWith(`${META_ROOT}/ads`)) return "ads";
   if (pathname.startsWith(`${META_ROOT}/facebook`)) return "facebook";
   if (pathname.startsWith(`${META_ROOT}/instagram`)) return "instagram";
+  if (pathname.startsWith(`${META_ROOT}/catalog`)) return "catalog";
   if (pathname.startsWith(`${META_ROOT}/settings`)) return "settings";
   return "overview";
 }
 
-/** The five products of the Meta hub as one navigable strip. Also used above the Ads workspace. */
+/** The products of the Meta hub as one navigable strip. Also used above the Ads workspace. */
 export function MetaProductNav({ className }: { className?: string }) {
   const pathname = usePathname() ?? META_ROOT;
   const active = tabOfPath(pathname);
-  const colors = { overview: "text-blue-600 bg-blue-50 border-blue-200", ads: "text-violet-600 bg-violet-50 border-violet-200", facebook: "text-sky-600 bg-sky-50 border-sky-200", instagram: "text-pink-600 bg-pink-50 border-pink-200", settings: "text-slate-600 bg-slate-100 border-slate-200" };
-  const descriptions = { overview: "Accounts & Connections", ads: "Campaigns & Results", facebook: "Pages & Publishing", instagram: "Posts & Reels", settings: "Access & Asset Setup" };
+  const colors = { overview: "text-blue-600 bg-blue-50 border-blue-200", ads: "text-violet-600 bg-violet-50 border-violet-200", facebook: "text-sky-600 bg-sky-50 border-sky-200", instagram: "text-pink-600 bg-pink-50 border-pink-200", catalog: "text-emerald-600 bg-emerald-50 border-emerald-200", settings: "text-slate-600 bg-slate-100 border-slate-200" };
+  const descriptions = { overview: "Accounts & Connections", ads: "Campaigns & Results", facebook: "Pages & Publishing", instagram: "Posts & Reels", catalog: "Products & Shop", settings: "Access & Asset Setup" };
   return (
-    <nav aria-label="Meta products" className={cn("flex gap-2 overflow-x-auto [scrollbar-width:thin] sm:grid sm:grid-cols-3 xl:grid-cols-5", className)}>
+    <nav aria-label="Meta products" className={cn("flex gap-2 overflow-x-auto [scrollbar-width:thin] sm:grid sm:grid-cols-3 xl:grid-cols-6", className)}>
       {TABS.map(({ id, label, href, icon: Icon }) => {
         const current = id === active;
         return (

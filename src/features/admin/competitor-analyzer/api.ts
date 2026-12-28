@@ -96,7 +96,10 @@ export type YouTubeStats =
 export type InstagramStats =
   | { status: "ok"; username: string; name: string | null; followers: number; posts: number; lastPostAt: string | null; url: string }
   | { status: "unavailable" | "not_found" | "error"; message: string; url: string };
-export interface SiteSocials { profiles: SocialProfile[]; youtube: YouTubeStats | null; instagram: InstagramStats | null; checkedAt: string }
+export type FacebookStats =
+  | { status: "ok"; pageId: string; name: string; category: string | null; followers: number | null; likes: number | null; verified: boolean; url: string }
+  | { status: "unresolved" | "not_found" | "unavailable" | "error"; message: string; url: string };
+export interface SiteSocials { profiles: SocialProfile[]; youtube: YouTubeStats | null; instagram: InstagramStats | null; facebook?: FacebookStats | null; checkedAt: string }
 
 export type FeatureState = "present" | "absent_confirmed" | "not_observed" | "render_failed";
 export type PageKind = "home" | "about" | "contact" | "services" | "products" | "pricing" | "events" | "projects" | "gallery" | "blog" | "team" | "faq" | "locations" | "clients" | "testimonials" | "other";

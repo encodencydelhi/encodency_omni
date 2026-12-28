@@ -11,6 +11,7 @@ import { usePagination } from "@/features/admin/meta-ads/use-filters";
 import { useMeta } from "../connection-context";
 import { MapResourceDialog } from "../components/connection-dialogs";
 import { ScheduledPostsTable } from "../components/scheduled-posts";
+import { MessagesInbox } from "../components/messages-inbox";
 import { CommentsInbox } from "../components/comments-inbox";
 import { MentionsInbox } from "../components/mentions-inbox";
 import { AtSign } from "lucide-react";
@@ -32,9 +33,10 @@ const TASK_LABEL: Record<string, string> = {
   MODERATE: "Moderate comments",
 };
 
-type TabId = "posts" | "comments" | "mentions" | "scheduled" | "about";
+type TabId = "posts" | "comments" | "messages" | "mentions" | "scheduled" | "about";
 const TABS: { id: TabId; label: string; icon: typeof Newspaper }[] = [
   { id: "posts", label: "Posts", icon: Newspaper },
+  { id: "messages", label: "Messages", icon: MessageCircle },
   { id: "comments", label: "Comments", icon: MessagesSquare },
   { id: "mentions", label: "Mentions", icon: AtSign },
   { id: "scheduled", label: "Scheduled", icon: CalendarClock },
@@ -271,6 +273,7 @@ function PageDetail({ page, tab, linked, onTab, onLink }: { page: SocialPage; ta
       </div>
 
       {tab === "posts" && <PostsTab page={page} />}
+      {tab === "messages" && <MessagesInbox platform="facebook" accountId={page.id} />}
       {tab === "comments" && <CommentsInbox platform="facebook" accountId={page.id} />}
       {tab === "mentions" && <MentionsInbox platform="facebook" accountId={page.id} />}
       {tab === "scheduled" && <ScheduledPostsTable channel="FACEBOOK_PAGE" targetId={page.id} />}
