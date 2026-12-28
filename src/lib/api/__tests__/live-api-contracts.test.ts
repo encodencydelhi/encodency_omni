@@ -374,6 +374,7 @@ describe("authService (real contract)", () => {
     responses.push({ status: 200, body: { status: "challenge", challengeType: "totp", challengeToken: "ct", expiresAt: "2026-01-01T00:00:00.000Z" } });
     const result = await authService.login({ email: "a@example.com", password: "Password123" });
     assert.deepEqual(body(calls[0]!), { email: "a@example.com", password: "Password123" });
+    assert.ok(result.status === "challenge");
     assert.equal(result.challenge.type, "totp");
   });
 
